@@ -90,3 +90,12 @@ def test_redaction_counts_labels_without_changing_text_and_matches_redact_text()
     out = redact_text(text, HEALTH_PATTERNS)
     assert "[SSN]" in out and out.count("[SSN]") == 2 and "[CARD]" in out and "[MEMBER_ID]" in out
     assert redaction_counts("") == {}
+
+
+def test_health_patterns_mask_labeled_npi_and_claim_ids_only():
+    from agentlab.redact import HEALTH_PATTERNS, redact_text, redaction_counts
+    text = "Claim CLM-00007-000001 billed by NPI: 1234567893, ref 1234567893, CLM-7-1 stays."
+    out = redact_text(text, HEALTH_PATTERNS)
+    assert out == "Claim [CLAIM_ID] billed by [NPI], ref 1234567893, CLM-7-1 stays."
+    assert redaction_counts(text, HEALTH_PATTERNS) == {"CLAIM_ID": 1, "NPI": 1}
+    assert redact_text(text) == text                      # defaults do not touch them

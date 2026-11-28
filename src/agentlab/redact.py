@@ -22,6 +22,10 @@ HEALTH_PATTERNS = {
     "MEMBER_ID": r"\bMBR-\d{3,}\b",
     "MRN": r"\bMRN[ :#-]*\d{5,}\b",
     "DOB": r"\b(?:0?[1-9]|1[0-2])/(?:0?[1-9]|[12]\d|3[01])/(?:19|20)\d{2}\b",
+    # Provider NPI: 10 digits, only when labeled, so bare 10-digit numbers are left alone.
+    "NPI": r"\bNPI[ :#-]*\d{10}\b",
+    # Synthetic claim id shape used by the healthcare-data project (CLM-00007-000001).
+    "CLAIM_ID": r"\bCLM-\d{5}-\d{6}\b",
 }
 
 
