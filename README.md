@@ -160,3 +160,7 @@ model-agnostic.
 ## Committing
 
 `scripts/safe_commit.sh "message"` runs the test suite and commits only if it passes (fail-closed: a failing test, a collection error or no passing tests blocks the commit). It does not push.
+
+## Retrying a flaky model call
+
+`RetryingLLM(llm, attempts=3, retry_on=(TimeoutError,), backoff_s=0.5)` wraps any LLM adapter and retries `complete` on the listed exceptions. After the last attempt the original exception is raised, so a run fails loudly instead of continuing on a made-up answer. `.calls` and `.failures` count attempts.

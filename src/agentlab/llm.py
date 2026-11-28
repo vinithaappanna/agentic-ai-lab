@@ -34,3 +34,37 @@ class MockLLM:
             return '{"thought": "script exhausted", "final": "no scripted answer"}'
         response = self._responses.pop(0)
         return response(messages) if callable(response) else response
+
+
+class RetryingLLM:
+    """Wrap any LLM and retry `complete` when it raises, up to `attempts`
+    total calls. After the last failure the original exception is raised, so
+    the agent fails loudly rather than continuing on a made-up answer. Only the
+    exception types in `retry_on` are retried (default: any Exception); others
+    propagate immediately. `sleep` is injectable so tests do not wait. Counts:
+    `.failures` (retried or final errors) and `.calls` (total attempts)."""
+
+    def __init__(self, llm, attempts: int = 3, retry_on: tuple = (Exception,),
+                 backoff_s: float = 0.0, sleep: Callable[[float], None] | None = None):
+        if isinstance(attempts, bool) or not isinstance(attempts, int) or attempts < 1:
+            raise ValueError("attempts must be a positive integer")
+        import time
+        self._llm = llm
+        self.attempts = attempts
+        self.retry_on = retry_on
+        self.backoff_s = backoff_s
+        self._sleep = sleep or time.sleep
+        self.failures = 0
+        self.calls = 0
+
+    def complete(self, system: str, messages: list[Message]) -> str:
+        for attempt in range(1, self.attempts + 1):
+            self.calls += 1
+            try:
+                return self._llm.complete(system, messages)
+            except self.retry_on:
+                self.failures += 1
+                if attempt == self.attempts:
+                    raise
+                if self.backoff_s:
+                    self._sleep(self.backoff_s * attempt)
