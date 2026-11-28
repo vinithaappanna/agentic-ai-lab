@@ -246,3 +246,21 @@ def none_of(field: str, denied: tuple, tools: tuple[str, ...] | None = None) -> 
         value = args[field]
         return not any(type(value) is type(b) and value == b for b in blocked)
     return rule
+
+
+def different_fields(a: str, b: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Separation of duties: allow only when fields `a` and `b` are both
+    present, non-empty strings and differ after trimming and case folding, e.g.
+    different_fields("requested_by", "approved_by") so nobody approves their own
+    claim adjustment. Applies to the named tools only (others pass). Missing,
+    empty or non-string values are denied. Illustrative control, not compliance
+    logic."""
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        x, y = args.get(a), args.get(b)
+        if not isinstance(x, str) or not isinstance(y, str):
+            return False
+        x, y = x.strip().casefold(), y.strip().casefold()
+        return bool(x) and bool(y) and x != y
+    return rule

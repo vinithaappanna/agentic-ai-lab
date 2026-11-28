@@ -164,3 +164,5 @@ model-agnostic.
 ## Retrying a flaky model call
 
 `RetryingLLM(llm, attempts=3, retry_on=(TimeoutError,), backoff_s=0.5)` wraps any LLM adapter and retries `complete` on the listed exceptions. After the last attempt the original exception is raised, so a run fails loudly instead of continuing on a made-up answer. `.calls` and `.failures` count attempts.
+
+`different_fields("requested_by", "approved_by")` is a policy rule for separation of duties: a call is allowed only when both fields are present and differ. It denies on missing, empty or non-string values.

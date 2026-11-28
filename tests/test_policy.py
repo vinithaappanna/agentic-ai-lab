@@ -185,3 +185,17 @@ def test_none_of_denies_listed_values_exactly_and_scopes():
     assert r("other", {"action": "delete"}) is True          # out of scope
     n = none_of("level", (1,))
     assert n("x", {"level": 1}) is False and n("x", {"level": True}) is True   # bool is not 1
+
+
+def test_different_fields_enforces_separation_of_duties_and_fails_closed():
+    from agentlab.policy import all_of, different_fields, max_amount
+    r = different_fields("requested_by", "approved_by", tools=("adjust",))
+    ok = {"requested_by": "ana", "approved_by": "ben"}
+    assert r("adjust", ok)
+    assert not r("adjust", {"requested_by": "Ana", "approved_by": " ana "})   # trim + case fold
+    assert not r("adjust", {"requested_by": "ana"})                            # missing
+    assert not r("adjust", {"requested_by": "ana", "approved_by": ""})         # empty
+    assert not r("adjust", {"requested_by": "ana", "approved_by": 7})          # non-string
+    assert r("lookup", {})                                                     # out of scope passes
+    both = all_of(r, max_amount("amount", 100))
+    assert both("adjust", {**ok, "amount": 50}) and not both("adjust", {**ok, "amount": 500})
