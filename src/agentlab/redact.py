@@ -29,6 +29,33 @@ HEALTH_PATTERNS = {
 }
 
 
+# Optional extras for financial-services text. Pass as `extra=FINANCE_PATTERNS`.
+# Account and routing numbers are matched only when labeled, so bare digit runs
+# (order numbers, timestamps) are left alone. Illustrative, not a compliance control.
+FINANCE_PATTERNS = {
+    "IBAN": r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b",
+    "ROUTING": r"(?i:\b(?:aba|routing)(?: (?:no|number))?[ :#.-]*)\d{9}\b",
+    "ACCOUNT": r"(?i:\b(?:acct|account)(?: (?:no|number))?[ :#.-]*)\d{6,17}\b",
+}
+
+
+def iban_valid(iban: str) -> bool:
+    """ISO 13616 mod-97 check. Spaces are ignored; length must be 15-34."""
+    s = re.sub(r"\s", "", iban).upper()
+    if not re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", s):
+        return False
+    moved = s[4:] + s[:4]
+    return int("".join(str(int(c, 36)) for c in moved)) % 97 == 1
+
+
+def aba_valid(routing: str) -> bool:
+    """US ABA routing-number checksum (weights 3, 7, 1 over nine digits)."""
+    if not re.fullmatch(r"\d{9}", routing):
+        return False
+    d = [int(c) for c in routing]
+    return (3 * (d[0] + d[3] + d[6]) + 7 * (d[1] + d[4] + d[7]) + (d[2] + d[5] + d[8])) % 10 == 0
+
+
 CARD_CANDIDATE = re.compile(r"(?<![\w-])(?:\d[ -]?){12,18}\d(?![\w-])")
 
 

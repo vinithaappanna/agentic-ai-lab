@@ -168,3 +168,5 @@ model-agnostic.
 `different_fields("requested_by", "approved_by")` is a policy rule for separation of duties: a call is allowed only when both fields are present and differ. It denies on missing, empty or non-string values.
 
 `trace.merge_audit_summaries([...])` combines per-run `audit_summary` results into one overview (summed steps, blocked, errors, per-action counts and stop reasons).
+
+Opt-in `FINANCE_PATTERNS` (IBAN, labeled routing and account numbers) go the same way: `redact_text(text, FINANCE_PATTERNS)`. `iban_valid` (mod-97) and `aba_valid` (ABA checksum) let callers confirm a candidate before masking. Illustrative; not a compliance control.

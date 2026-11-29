@@ -99,3 +99,19 @@ def test_health_patterns_mask_labeled_npi_and_claim_ids_only():
     assert out == "Claim [CLAIM_ID] billed by [NPI], ref 1234567893, CLM-7-1 stays."
     assert redaction_counts(text, HEALTH_PATTERNS) == {"CLAIM_ID": 1, "NPI": 1}
     assert redact_text(text) == text                      # defaults do not touch them
+
+
+def test_finance_patterns_mask_labeled_numbers_and_leave_bare_digits():
+    from agentlab.redact import FINANCE_PATTERNS, redact_text
+    text = "Pay GB82 WEST 1234 5698 7654 32 via routing number 021000021, acct 123456789012. Order 987654321 shipped."
+    out = redact_text(text, FINANCE_PATTERNS)
+    assert "[IBAN]" in out and "[ROUTING]" in out and "[ACCOUNT]" in out
+    assert "021000021" not in out and "123456789012" not in out and "GB82" not in out
+    assert "Order 987654321 shipped" in out       # unlabeled digits stay
+
+
+def test_iban_and_aba_checksums():
+    from agentlab.redact import aba_valid, iban_valid
+    assert iban_valid("GB82 WEST 1234 5698 7654 32") and iban_valid("DE89370400440532013000")
+    assert not iban_valid("GB82 WEST 1234 5698 7654 33") and not iban_valid("not an iban")
+    assert aba_valid("021000021") and not aba_valid("021000022") and not aba_valid("12345")
