@@ -116,3 +116,23 @@ def audit_summary(jsonl_text: str) -> dict:
             "blocked_actions": dict(sorted(blocked_actions.items())),
             "errors": errors, "error_actions": dict(sorted(error_actions.items())),
             "stopped_reason": stopped, "malformed_lines": bad}
+
+
+def merge_audit_summaries(summaries: list[dict]) -> dict:
+    """Combine several audit_summary results (one per run) into one overview:
+    runs, summed steps, blocked, errors and malformed lines, summed per-action
+    counts, and how many runs stopped for each reason (a missing reason counts
+    as "unknown"). An empty list gives zeroes. Inputs are not modified."""
+    out = {"runs": len(summaries), "steps": 0, "blocked": 0, "errors": 0, "malformed_lines": 0,
+           "actions": {}, "blocked_actions": {}, "error_actions": {}, "stopped_reasons": {}}
+    for s in summaries:
+        for k in ("steps", "blocked", "errors", "malformed_lines"):
+            out[k] += s.get(k, 0)
+        for k in ("actions", "blocked_actions", "error_actions"):
+            for name, n in (s.get(k) or {}).items():
+                out[k][name] = out[k].get(name, 0) + n
+        reason = s.get("stopped_reason") or "unknown"
+        out["stopped_reasons"][reason] = out["stopped_reasons"].get(reason, 0) + 1
+    for k in ("actions", "blocked_actions", "error_actions", "stopped_reasons"):
+        out[k] = dict(sorted(out[k].items()))
+    return out

@@ -101,3 +101,18 @@ def test_audit_summary_counts_error_observations_but_not_blocked_steps():
     assert out["steps"] == 4 and out["blocked"] == 1
     assert out["errors"] == 1 and out["error_actions"] == {"lookup": 1}      # blocked step is not double counted
     assert out["stopped_reason"] == "final"
+
+
+def test_merge_audit_summaries_sums_counts_and_leaves_inputs_alone():
+    from agentlab.trace import merge_audit_summaries
+    a = {"steps": 3, "blocked": 1, "errors": 0, "malformed_lines": 0, "actions": {"pay": 1, "look": 2},
+         "blocked_actions": {"pay": 1}, "error_actions": {}, "stopped_reason": "final"}
+    b = {"steps": 2, "blocked": 0, "errors": 1, "malformed_lines": 2, "actions": {"look": 2},
+         "blocked_actions": {}, "error_actions": {"look": 1}, "stopped_reason": None}
+    snapshot = {k: (dict(v) if isinstance(v, dict) else v) for k, v in a.items()}
+    m = merge_audit_summaries([a, b])
+    assert (m["runs"], m["steps"], m["blocked"], m["errors"], m["malformed_lines"]) == (2, 5, 1, 1, 2)
+    assert m["actions"] == {"look": 4, "pay": 1} and m["error_actions"] == {"look": 1}
+    assert m["stopped_reasons"] == {"final": 1, "unknown": 1}
+    assert a == snapshot
+    assert merge_audit_summaries([])["runs"] == 0
