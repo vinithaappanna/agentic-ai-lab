@@ -115,3 +115,20 @@ def test_iban_and_aba_checksums():
     assert iban_valid("GB82 WEST 1234 5698 7654 32") and iban_valid("DE89370400440532013000")
     assert not iban_valid("GB82 WEST 1234 5698 7654 33") and not iban_valid("not an iban")
     assert aba_valid("021000021") and not aba_valid("021000022") and not aba_valid("12345")
+
+
+def test_redact_finance_masks_only_checksum_valid_identifiers():
+    from agentlab.redact import redact_finance
+    out = redact_finance("wire to GB82 WEST 1234 5698 7654 32, routing 021000021, acct 12345678")
+    assert out == "wire to [IBAN], [ROUTING], [ACCOUNT]"
+
+
+def test_redact_finance_leaves_lookalikes_alone():
+    from agentlab.redact import redact_finance
+    text = "part GB12 ABCD 1234 5678 90 and routing 123456789"   # fail mod-97 and ABA
+    assert redact_finance(text) == text
+
+
+def test_redact_finance_still_applies_default_patterns():
+    from agentlab.redact import redact_finance
+    assert redact_finance("SSN 123-45-6789") == "SSN [SSN]"

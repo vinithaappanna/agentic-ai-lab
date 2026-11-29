@@ -112,3 +112,19 @@ def redaction_counts(text: str, extra: dict[str, str] | None = None) -> dict[str
         if n:
             counts[label] = counts.get(label, 0) + n
     return dict(sorted(counts.items()))
+
+
+def redact_finance(text: str) -> str:
+    """Finance redaction with checksums: an IBAN-shaped string is masked only
+    when it passes the mod-97 check, a labeled routing number only when it
+    passes the ABA checksum, and labeled account numbers always. Cards are
+    masked by Luhn. This keeps look-alike codes (part numbers, test strings)
+    from being masked, at the cost of missing identifiers with a typo. Use
+    redact_text(..., extra=FINANCE_PATTERNS) for the stricter, pattern-only mode."""
+    text = _mask_cards(text)
+    text = re.sub(FINANCE_PATTERNS["IBAN"], lambda m: "[IBAN]" if iban_valid(m.group(0)) else m.group(0), text)
+    def routing(m: re.Match) -> str:
+        return "[ROUTING]" if aba_valid(m.group(0)[-9:]) else m.group(0)
+    text = re.sub(r"(?i:\b(?:aba|routing)(?: (?:no|number))?[ :#.-]*)\d{9}\b", routing, text)
+    text = re.sub(FINANCE_PATTERNS["ACCOUNT"], "[ACCOUNT]", text)
+    return redact_text(text)
