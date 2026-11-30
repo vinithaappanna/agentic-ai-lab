@@ -264,3 +264,28 @@ def different_fields(a: str, b: str, tools: tuple[str, ...] | None = None) -> Ru
         x, y = x.strip().casefold(), y.strip().casefold()
         return bool(x) and bool(y) and x != y
     return rule
+
+
+def second_approver_above(field: str, threshold: float, approver_field: str = "second_approver",
+                          by_field: str = "approved_by", tools: tuple[str, ...] | None = None) -> Rule:
+    """Dual control for large amounts: a call with `field` at or below
+    `threshold` passes; above it, `approver_field` must be a non-empty string
+    that differs (trimmed, case-folded) from `by_field`, e.g. a claim
+    adjustment over 1000 needs a second person besides the first approver.
+    A missing or non-numeric amount (bool included) is denied, and a missing
+    first approver above the threshold is denied. Applies to the named tools
+    only (others pass). Illustrative control, not compliance logic."""
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        amount = args.get(field)
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount != amount:
+            return False
+        if amount <= threshold:
+            return True
+        first, second = args.get(by_field), args.get(approver_field)
+        if not isinstance(first, str) or not isinstance(second, str):
+            return False
+        first, second = first.strip().casefold(), second.strip().casefold()
+        return bool(first) and bool(second) and first != second
+    return rule

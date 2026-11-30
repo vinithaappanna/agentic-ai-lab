@@ -199,3 +199,24 @@ def test_different_fields_enforces_separation_of_duties_and_fails_closed():
     assert r("lookup", {})                                                     # out of scope passes
     both = all_of(r, max_amount("amount", 100))
     assert both("adjust", {**ok, "amount": 50}) and not both("adjust", {**ok, "amount": 500})
+
+
+def test_second_approver_above_threshold_boundaries():
+    from agentlab.policy import second_approver_above
+    r = second_approver_above("amount", 1000, tools=("adjust",))
+    assert r("adjust", {"amount": 1000}) is True                                  # at the limit: no second approver needed
+    assert r("adjust", {"amount": 1000.01, "approved_by": "ana"}) is False        # above, no second approver
+    assert r("adjust", {"amount": 5000, "approved_by": "Ana", "second_approver": " ana "}) is False   # same person
+    assert r("adjust", {"amount": 5000, "approved_by": "ana", "second_approver": "raj"}) is True
+    assert r("adjust", {"amount": 5000, "second_approver": "raj"}) is False       # no first approver
+    assert r("other", {"amount": 10**9}) is True                                  # out of scope
+
+
+def test_second_approver_above_fails_closed_on_bad_amounts_and_composes():
+    from agentlab.policy import second_approver_above
+    r = second_approver_above("amount", 100)
+    for bad in (None, "50", True, float("nan"), [1]):
+        assert r("t", {"amount": bad}) is False
+    both = all_of(max_amount("amount", 10_000), second_approver_above("amount", 1000))
+    assert both("t", {"amount": 2000, "approved_by": "a", "second_approver": "b"}) is True
+    assert both("t", {"amount": 20_000, "approved_by": "a", "second_approver": "b"}) is False

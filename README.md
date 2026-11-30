@@ -166,6 +166,7 @@ model-agnostic.
 `RetryingLLM(llm, attempts=3, retry_on=(TimeoutError,), backoff_s=0.5)` wraps any LLM adapter and retries `complete` on the listed exceptions. After the last attempt the original exception is raised, so a run fails loudly instead of continuing on a made-up answer. `.calls` and `.failures` count attempts.
 
 `different_fields("requested_by", "approved_by")` is a policy rule for separation of duties: a call is allowed only when both fields are present and differ. It denies on missing, empty or non-string values.
+`second_approver_above("amount", 1000)` is dual control: amounts above the threshold need a `second_approver` who differs from `approved_by`; amounts at or below it pass. It denies on missing or non-numeric amounts. Illustrative, not compliance logic.
 
 `trace.merge_audit_summaries([...])` combines per-run `audit_summary` results into one overview (summed steps, blocked, errors, per-action counts and stop reasons).
 `trace.review_flags(summary)` turns an audit or merged summary into plain-language flags (blocked rate above 20%, error rate above 10%, malformed lines, runs stopped for loop or step limits). Thresholds are illustrative starting points, not policy.
