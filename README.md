@@ -80,6 +80,7 @@ and approval policy offline (`evals.to_json(results)` exports pass/fail for CI a
 
 `search(query, min_score=2)` drops weak matches so an agent can decline instead of answering from a poor hit.
 `KeywordRetriever(docs, weighting="idf")` weights matched terms by rarity, so a rare
+`evaluate_retrieval(retriever, [(query, expected_id), ...], k=3)` reports hit rate at k, mean reciprocal rank and the queries that missed, so you can check retrieval on a few hand-written cases before an agent relies on it. A small case set catches regressions; it is not a benchmark.
 term like "deductible" outranks several common ones.
 
 ## Planner-executor

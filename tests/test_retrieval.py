@@ -82,3 +82,17 @@ def test_results_list_matched_terms_sorted():
     out = r.search("what is the copay deductible rules")
     assert out[0]["id"] == "a" and out[0]["matched"] == ["copay", "deductible", "rules"]
     assert out[1]["matched"] == ["rules"]
+
+
+def test_evaluate_retrieval_hit_rate_mrr_and_misses():
+    from agentlab.retrieval import evaluate_retrieval
+    r = KeywordRetriever(DOCS)
+    cases = [("MRI prior authorization", "a"),      # rank 1
+             ("MRI prior authorization", "c"),      # rank 2
+             ("annual deductible", "b"),            # rank 1
+             ("dental cleaning", "a")]              # no match: miss
+    out = evaluate_retrieval(r, cases, k=3)
+    assert out["cases"] == 4 and out["hit_rate"] == 0.75
+    assert out["mrr"] == round((1 + 0.5 + 1 + 0) / 4, 4) and out["missed"] == ["dental cleaning"]
+    assert evaluate_retrieval(r, [("MRI prior authorization", "c")], k=1)["hit_rate"] == 0.0   # rank 2 is outside k=1
+    assert evaluate_retrieval(r, []) == {"cases": 0, "k": 3, "hit_rate": 0.0, "mrr": 0.0, "missed": []}

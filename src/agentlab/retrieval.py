@@ -53,3 +53,23 @@ class KeywordRetriever:
         return [{"id": doc_id, "score": round(-neg, 4) if self.weighting == "idf" else -neg, "text": self._docs[doc_id],
                  "matched": matched}   # which query terms hit: explains a result in an audit trail
                 for neg, _len, doc_id, matched in scored[:max(k, 0)]]
+
+
+def evaluate_retrieval(retriever: KeywordRetriever, cases: list[tuple[str, str]], k: int = 3) -> dict:
+    """Score a retriever on (query, expected_doc_id) pairs: hit rate at k (the
+    expected document appears in the top k) and mean reciprocal rank (1/rank of
+    the expected document, 0 when it is not in the top k). Also lists the
+    queries that missed, so a reviewer can see where retrieval fails before an
+    agent relies on it. An empty case list gives zeroes. A small hand-written
+    case set shows regressions; it is not a benchmark."""
+    hits, rr, missed = 0, 0.0, []
+    for query, expected in cases:
+        ids = [h["id"] for h in retriever.search(query, k=k)]
+        if expected in ids:
+            hits += 1
+            rr += 1.0 / (ids.index(expected) + 1)
+        else:
+            missed.append(query)
+    n = len(cases)
+    return {"cases": n, "k": k, "hit_rate": round(hits / n, 4) if n else 0.0,
+            "mrr": round(rr / n, 4) if n else 0.0, "missed": missed}
