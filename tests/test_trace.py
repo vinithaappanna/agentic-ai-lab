@@ -116,3 +116,20 @@ def test_merge_audit_summaries_sums_counts_and_leaves_inputs_alone():
     assert m["stopped_reasons"] == {"final": 1, "unknown": 1}
     assert a == snapshot
     assert merge_audit_summaries([])["runs"] == 0
+
+
+def test_review_flags_rates_malformed_and_stop_reasons():
+    from agentlab.trace import review_flags
+    s = {"steps": 10, "blocked": 3, "errors": 2, "malformed_lines": 1, "stopped_reason": "max_steps"}
+    flags = review_flags(s)
+    assert flags == ["blocked rate 3/10 exceeds 20%", "error rate 2/10 exceeds 10%",
+                     "1 malformed trace line(s)", "1 run(s) stopped for 'max_steps'"]
+
+
+def test_review_flags_clean_run_and_thresholds_and_merged():
+    from agentlab.trace import review_flags
+    assert review_flags({"steps": 10, "blocked": 2, "errors": 1, "stopped_reason": "final"}) == []   # at, not above, limits
+    assert review_flags({"steps": 0}) == []
+    merged = {"steps": 20, "blocked": 0, "errors": 0, "stopped_reasons": {"final": 3, "loop_detected": 2, "unknown": 1}}
+    assert review_flags(merged) == ["2 run(s) stopped for 'loop_detected'"]
+    assert review_flags({"steps": 10, "blocked": 3}, max_blocked_rate=0.5) == []

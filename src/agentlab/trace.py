@@ -136,3 +136,29 @@ def merge_audit_summaries(summaries: list[dict]) -> dict:
     for k in ("actions", "blocked_actions", "error_actions", "stopped_reasons"):
         out[k] = dict(sorted(out[k].items()))
     return out
+
+
+def review_flags(summary: dict, max_blocked_rate: float = 0.2, max_error_rate: float = 0.1) -> list[str]:
+    """Plain-language flags for a reviewer, from an audit_summary or
+    merge_audit_summaries result. Flags a blocked-step rate above
+    `max_blocked_rate`, an error rate above `max_error_rate`, malformed trace
+    lines, and any run that stopped for a reason other than "final" or
+    "unknown" (merged summaries only, via stopped_reasons). Thresholds are
+    illustrative starting points, not policy. No steps gives no rate flags."""
+    flags: list[str] = []
+    steps = summary.get("steps", 0)
+    if steps:
+        blocked, errors = summary.get("blocked", 0), summary.get("errors", 0)
+        if blocked / steps > max_blocked_rate:
+            flags.append(f"blocked rate {blocked}/{steps} exceeds {max_blocked_rate:.0%}")
+        if errors / steps > max_error_rate:
+            flags.append(f"error rate {errors}/{steps} exceeds {max_error_rate:.0%}")
+    if summary.get("malformed_lines", 0):
+        flags.append(f"{summary['malformed_lines']} malformed trace line(s)")
+    reasons = dict(summary.get("stopped_reasons") or {})
+    if summary.get("stopped_reason"):
+        reasons[summary["stopped_reason"]] = reasons.get(summary["stopped_reason"], 0) + 1
+    for reason, n in sorted(reasons.items()):
+        if reason not in ("final", "unknown"):
+            flags.append(f"{n} run(s) stopped for '{reason}'")
+    return flags
