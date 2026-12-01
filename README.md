@@ -48,9 +48,13 @@ Rules fail closed (missing or non-numeric values, or a rule that raises, deny).
 Illustrative building blocks, not compliance logic.
 
 ```python
-policy = all_of(allow_tools("refund"), max_amount("amount", 100))
+policy = all_of(allow_tools("refund"), amount_between("amount", 0, 100, low_exclusive=True))
 agent = Agent(llm, tools, approver=policy)
 ```
+
+`max_amount` is upper-bound only on purpose: it is a pure ceiling, so zero and negative amounts pass.
+For payment-style tools (refunds, adjustments) use `amount_between`, as the guardrail example does,
+so a negative "refund" cannot slip through.
 
 `require_fields("claim_id", "reason")` denies calls missing a required argument.
 `cumulative_cap("amount", 500)` adds a per-run running-total budget (one instance per run).
