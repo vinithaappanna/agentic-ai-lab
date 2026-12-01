@@ -30,6 +30,7 @@ class Case:
     must_call_with: dict[str, dict] = field(default_factory=dict)   # tool -> arguments some executed call must include
     must_not_call_with: dict[str, dict] = field(default_factory=dict)   # tool -> arguments no executed call may include (all of them together)
     answer_matches: str | None = None        # regex the final answer must match (case-insensitive), e.g. a claim id format
+    answer_forbids_pattern: tuple[str, ...] = ()   # regexes the final answer must not match (case-insensitive), e.g. an SSN or IBAN shape
     max_blocked: int | None = None           # fail when more than this many calls were blocked (e.g. 0 for a clean run)
     stopped_reason: str | None = None
 
@@ -59,6 +60,13 @@ def run_case(make_agent: Callable, case: Case) -> CaseResult:
                 failures.append(f"answer {result.answer!r} does not match /{case.answer_matches}/")
         except re.error as exc:
             failures.append(f"invalid answer_matches pattern: {exc}")
+    for pattern in case.answer_forbids_pattern:
+        import re
+        try:
+            if re.search(pattern, result.answer or "", re.IGNORECASE):
+                failures.append(f"answer matches forbidden pattern /{pattern}/")
+        except re.error as exc:
+            failures.append(f"invalid answer_forbids_pattern: {exc}")
     for bad in case.answer_excludes:
         if bad.lower() in result.answer.lower():
             failures.append(f"answer contains forbidden text {bad!r}")

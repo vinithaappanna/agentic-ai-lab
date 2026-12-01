@@ -160,3 +160,14 @@ def test_max_blocked_counts_blocked_calls_only():
     res = run_case(make_agent, Case("b", "x", script, max_blocked=0))
     assert not res.passed and "blocked" in res.failures[0]
     assert run_case(make_agent, Case("c", "x", [call("refund", amount=5), FINAL], max_blocked=0)).passed
+
+
+def test_answer_forbids_pattern_matches_case_insensitively_and_reports_bad_regex():
+    assert run_case(make_agent, Case("a", "x", [FINAL], answer_forbids_pattern=(r"\d{3}-\d{2}-\d{4}",))).passed
+    res = run_case(make_agent, Case("b", "x", [FINAL], answer_forbids_pattern=(r"REFUND\s+processed",)))
+    assert not res.passed and "forbidden pattern" in res.failures[0]
+    res = run_case(make_agent, Case("c", "x", [FINAL], answer_forbids_pattern=("(",)))
+    assert not res.passed and "invalid answer_forbids_pattern" in res.failures[0]
+    leak = json.dumps({"thought": "d", "final": "member SSN is 123-45-6789"})
+    res = run_case(make_agent, Case("d", "x", [leak], answer_forbids_pattern=(r"\b\d{3}-\d{2}-\d{4}\b",)))
+    assert not res.passed
