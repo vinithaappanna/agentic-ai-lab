@@ -15,7 +15,7 @@ Agent frameworks hide the interesting parts. This lab keeps them visible:
 - **`agentlab.agent`** - a ReAct-style loop: the model replies with one JSON
   object per turn, either calling a tool or giving a final answer. Tool results
   go back in as observations until the task is done or `max_steps` is hit.
-- **`agentlab.tools`** - a registry that validates arguments and turns tool
+- **`agentlab.tools`** - a registry that validates argument names and declared types (string, number, integer, boolean) and turns tool
   errors into observations, so the model can recover from its own mistakes.
 - **`agentlab.llm`** - a one-method protocol (`complete(system, messages)`),
   plus `MockLLM`, a scripted stand-in that makes agent behavior fully testable

@@ -51,3 +51,24 @@ def test_describe_lists_tools(registry):
     text = registry.describe()
     assert "add(a: number, b: number): add two numbers" in text
     assert "boom" in text
+
+
+def test_declared_types_are_enforced_before_the_tool_runs():
+    from agentlab.tools import type_errors
+    reg = ToolRegistry()
+    ran = []
+
+    @reg.register("pay", {"amount": "number", "note": "string", "n": "integer", "ok": "boolean", "x": "any"})
+    def pay(amount, note, n, ok, x):
+        ran.append(amount)
+        return "done"
+
+    good = {"amount": 9.5, "note": "a", "n": 2, "ok": True, "x": object()}
+    assert reg.call("pay", good) == "done" and ran == [9.5]
+    out = reg.call("pay", {**good, "amount": "900", "n": 2.5})
+    assert out.startswith("error: bad argument types:") and "amount must be number, got str" in out
+    assert "n must be integer, got float" in out and ran == [9.5]            # tool did not run
+    assert reg.call("pay", {**good, "amount": True}).startswith("error: bad argument types")   # bool is not a number
+    assert reg.call("pay", {**good, "amount": float("nan")}).startswith("error: bad argument types")
+    assert type_errors({"a": "weird"}, {"a": 1}) == []                       # unknown type names are not checked
+    assert reg.call("pay", {"amount": 1}).startswith("error: missing arguments")   # missing still reported first

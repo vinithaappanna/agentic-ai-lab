@@ -5,6 +5,26 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 
+_TYPE_CHECKS = {
+    "string": lambda v: isinstance(v, str),
+    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v,
+    "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "boolean": lambda v: isinstance(v, bool),
+}
+
+
+def type_errors(parameters: dict, arguments: dict) -> list[str]:
+    """Declared parameter types that the given arguments violate. Known type
+    names are string, number (int or float, never bool or NaN), integer and
+    boolean; any other declared name is not checked. Sorted by parameter."""
+    bad = []
+    for key in sorted(parameters):
+        check = _TYPE_CHECKS.get(parameters[key])
+        if check and key in arguments and not check(arguments[key]):
+            bad.append(f"{key} must be {parameters[key]}, got {type(arguments[key]).__name__}")
+    return bad
+
+
 @dataclass
 class Tool:
     name: str
@@ -57,7 +77,9 @@ class ToolRegistry:
         """Validate and invoke a tool, returning a string observation.
 
         Errors come back as text instead of raising, so the model can see and
-        recover from its own mistakes.
+        recover from its own mistakes. Declared parameter types are enforced for
+        string, number, integer and boolean, so a model that sends "900" for a
+        number gets an error instead of silently running a tool on a string.
         """
         tool = self._tools.get(name)
         if tool is None:
@@ -72,6 +94,9 @@ class ToolRegistry:
             return f"error: missing arguments {sorted(missing)}"
         if extra:
             return f"error: unexpected arguments {sorted(extra)}"
+        wrong = type_errors(tool.parameters, arguments)
+        if wrong:
+            return f"error: bad argument types: {'; '.join(wrong)}"
         if tool.max_calls is not None and self._counts.get(name, 0) >= tool.max_calls:
             return (f"error: tool {name!r} budget of {tool.max_calls} call(s) per run "
                     "is used up; continue without it or finish")
