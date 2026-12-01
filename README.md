@@ -58,6 +58,7 @@ agent = Agent(llm, tools, approver=policy)
 
 `one_of("action", ("review", "escalate"))` allows only listed values for a field (exact match, missing field denied).
 `none_of("action", ("delete",))` is the denylist form: listed values are denied, a missing field passes.
+`amount_between("amount", 0, 500, low_exclusive=True)` bounds an amount on both sides; `max_amount` alone lets zero and negative amounts through.
 `max_calls(3, tools=("refund",))` caps the number of approved calls per run the same way (counted only when the whole decision allows).
 Budget is spent only when the whole composite decision allows, wherever the cap sits in
 `all_of` / `any_of` / `audited`; denied calls, losing `any_of` branches and later rule

@@ -220,3 +220,20 @@ def test_second_approver_above_fails_closed_on_bad_amounts_and_composes():
     both = all_of(max_amount("amount", 10_000), second_approver_above("amount", 1000))
     assert both("t", {"amount": 2000, "approved_by": "a", "second_approver": "b"}) is True
     assert both("t", {"amount": 20_000, "approved_by": "a", "second_approver": "b"}) is False
+
+
+def test_amount_between_bounds_both_sides_and_fails_closed():
+    import pytest
+    from agentlab.policy import all_of, amount_between, max_amount
+    r = amount_between("amount", 0, 500, tools=("refund",), low_exclusive=True)
+    assert r("refund", {"amount": 500}) and r("refund", {"amount": 0.01})
+    assert not r("refund", {"amount": 0}) and not r("refund", {"amount": -5})
+    assert not r("refund", {"amount": 500.01})
+    assert not r("refund", {}) and not r("refund", {"amount": True}) and not r("refund", {"amount": "9"})
+    assert not r("refund", {"amount": float("nan")})
+    assert r("lookup", {})                                       # out of scope passes
+    assert amount_between("x", 0, 1)("t", {"x": 0})              # inclusive low by default
+    assert max_amount("amount", 500)("refund", {"amount": -5})   # the gap amount_between closes
+    assert not all_of(max_amount("amount", 500), r)("refund", {"amount": -5})
+    with pytest.raises(ValueError):
+        amount_between("x", 2, 1)

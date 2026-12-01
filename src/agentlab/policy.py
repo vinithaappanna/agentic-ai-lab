@@ -248,6 +248,27 @@ def none_of(field: str, denied: tuple, tools: tuple[str, ...] | None = None) -> 
     return rule
 
 
+def amount_between(field: str, low: float, high: float, tools: tuple[str, ...] | None = None,
+                   low_exclusive: bool = False) -> Rule:
+    """Allow calls whose numeric `field` lies in [low, high] (set
+    low_exclusive=True to require value > low, e.g. a refund must be above 0).
+    Note max_amount alone lets negative and zero amounts through; use this to
+    close that gap. NaN, bool and non-numeric values are denied, as is a
+    missing field. Applies to the named tools only (others pass). Illustrative
+    guardrail."""
+    if low > high:
+        raise ValueError("low must not exceed high")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v:
+            return False
+        return (v > low if low_exclusive else v >= low) and v <= high
+    return rule
+
+
 def different_fields(a: str, b: str, tools: tuple[str, ...] | None = None) -> Rule:
     """Separation of duties: allow only when fields `a` and `b` are both
     present, non-empty strings and differ after trimming and case folding, e.g.
