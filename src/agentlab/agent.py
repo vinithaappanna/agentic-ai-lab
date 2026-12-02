@@ -72,7 +72,8 @@ def extract_json(text: str) -> dict | None:
 
 class Agent:
     def __init__(self, llm, tools: ToolRegistry, max_steps: int = 8,
-                 approver: Approver | None = None, max_repeats: int = 3):
+                 approver: Approver | None = None, max_repeats: int = 3,
+                 max_observation_chars: int | None = None):
         if max_steps < 1:
             raise ValueError("max_steps must be at least 1")
         if max_repeats < 2:
@@ -80,6 +81,11 @@ class Agent:
         # Stop when the model issues the identical call this many times in a
         # row: it is stuck, and more steps only burn budget (or repeat a side effect).
         self.max_repeats = max_repeats
+        if max_observation_chars is not None and max_observation_chars < 20:
+            raise ValueError("max_observation_chars must be at least 20")
+        # Cap on how much of one tool result goes back to the model (the Step keeps
+        # the full text for audit). Bounds context growth when a tool returns a lot.
+        self.max_observation_chars = max_observation_chars
         self.llm = llm
         self.tools = tools
         self.max_steps = max_steps
@@ -140,7 +146,11 @@ class Agent:
                 observation=observation,
                 blocked=blocked,
             ))
-            messages.append({"role": "user", "content": f"observation: {observation}"})
+            shown = observation
+            cap = self.max_observation_chars
+            if cap is not None and len(observation) > cap:
+                shown = observation[:cap] + f" ... [truncated {len(observation) - cap} of {len(observation)} chars]"
+            messages.append({"role": "user", "content": f"observation: {shown}"})
             call = (action, json.dumps(action_input, sort_keys=True, default=str))
             repeats = repeats + 1 if call == last_call else 1
             last_call = call

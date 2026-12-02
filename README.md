@@ -111,6 +111,9 @@ If the model issues the identical tool call `max_repeats` times in a row
 (default 3), the run stops with `stopped_reason="loop_detected"` instead of
 burning steps or repeating a side effect.
 
+`Agent(..., max_observation_chars=2000)` caps how much of one tool result is sent back to the model
+(the recorded step keeps the full text for the audit trail), with a visible `[truncated ...]` marker.
+
 ## Audit trail
 
 `agentlab.trace` exports any run as JSONL - one line per step (thought,

@@ -73,3 +73,31 @@ def test_agent_requires_positive_max_steps():
 def test_mock_llm_fallback_terminates_loops():
     result = Agent(MockLLM([]), make_registry()).run("anything")
     assert result.answer == "no scripted answer"
+
+
+def test_max_observation_chars_truncates_what_the_model_sees_but_not_the_step():
+    import json
+    import pytest
+    from agentlab import Agent, MockLLM, ToolRegistry
+    reg = ToolRegistry()
+
+    @reg.register("big result", {})
+    def big():
+        return "x" * 100
+
+    script = [json.dumps({"thought": "t", "action": "big", "action_input": {}}),
+              json.dumps({"thought": "t", "final": "ok"})]
+    llm = MockLLM(list(script))
+    seen = []
+    orig = llm.complete
+    llm.complete = lambda system, messages: (seen.append([m["content"] for m in messages]), orig(system, messages))[1]
+    res = Agent(llm, reg, max_observation_chars=30).run("go")
+    assert res.answer == "ok" and res.steps[0].observation == "x" * 100                  # audit keeps the full text
+    last = seen[-1][-1]
+    assert last == "observation: " + "x" * 30 + " ... [truncated 70 of 100 chars]"
+    full = Agent(MockLLM(list(script)), reg).run("go")                                   # default: no cap
+    assert full.steps[0].observation == "x" * 100
+    short_llm = MockLLM(list(script))
+    assert Agent(short_llm, reg, max_observation_chars=100).run("go").answer == "ok"     # at the cap: unchanged
+    with pytest.raises(ValueError):
+        Agent(MockLLM([]), reg, max_observation_chars=5)
