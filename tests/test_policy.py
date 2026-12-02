@@ -237,3 +237,21 @@ def test_amount_between_bounds_both_sides_and_fails_closed():
     assert not all_of(max_amount("amount", 500), r)("refund", {"amount": -5})
     with pytest.raises(ValueError):
         amount_between("x", 2, 1)
+
+
+def test_no_repeat_blocks_reused_ids_only_after_an_approved_call():
+    import pytest
+    from agentlab.policy import UnsupportedComposition, all_of, max_amount, no_repeat
+    nr = no_repeat("invoice_id", tools=("pay",))
+    rule = all_of(nr, max_amount("amount", 100, tools=("pay",)))
+    assert rule("pay", {"invoice_id": "INV-1", "amount": 500}) is False    # denied by the cap: id not consumed
+    assert nr.state["seen"] == set()
+    assert rule("pay", {"invoice_id": "INV-1", "amount": 50}) is True
+    assert rule("pay", {"invoice_id": "INV-1", "amount": 50}) is False     # duplicate
+    assert rule("pay", {"invoice_id": "inv-1", "amount": 50}) is True      # exact match: case differs
+    assert rule("pay", {"amount": 5}) is False                             # missing id
+    assert rule("pay", {"invoice_id": True, "amount": 5}) is False         # bool is not an id
+    assert rule("pay", {"invoice_id": ["INV-2"], "amount": 5}) is False    # unhashable
+    assert rule("lookup", {"invoice_id": "INV-1"}) is True                 # out of scope
+    with pytest.raises(UnsupportedComposition):
+        nr("pay", {"invoice_id": "INV-9"})

@@ -149,6 +149,41 @@ def cumulative_cap(field: str, limit: float, tools: tuple[str, ...] | None = Non
     return _with_plan(planner)(rule)
 
 
+def no_repeat(field: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Stateful duplicate guard: deny a call whose `field` value (an invoice or
+    claim id, say) was already used by an approved call in this run. Create one
+    per run. Like cumulative_cap, a value is remembered only when the WHOLE
+    decision allows, so a call denied by another rule can be retried with the
+    same id. Applies to the named tools only. A missing field, a bool, or a
+    value that is not a string or integer is denied. Strings compare exactly
+    (case-sensitive), so "INV-1" and "inv-1" count as different ids: normalise
+    ids before the call if that matters. Calling the rule directly raises
+    UnsupportedComposition. Seen values: `rule.state["seen"]`. Illustrative
+    duplicate-payment style check; nothing here moves money."""
+    state = {"seen": set()}
+
+    def planner(name: str, args: dict):
+        if tools is not None and name not in tools:
+            return []
+        value = args.get(field)
+        if isinstance(value, bool) or not isinstance(value, (str, int)):
+            return None
+        if value in state["seen"]:
+            return None
+
+        def commit(v=value):
+            state["seen"].add(v)
+        return [commit]
+
+    def rule(name: str, args: dict) -> bool:
+        raise UnsupportedComposition(
+            "no_repeat must be used inside all_of / any_of / audited; "
+            "wrap it as all_of(no_repeat(...)) to use it on its own")
+
+    rule.state = state              # type: ignore[attr-defined]
+    return _with_plan(planner)(rule)
+
+
 def require_fields(*fields: str, tools: tuple[str, ...] | None = None) -> Rule:
     """Deny calls missing any of the named arguments, or with an empty string
     value. Useful for regulated tools that must always carry an id or a reason,
