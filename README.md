@@ -62,6 +62,7 @@ so a negative "refund" cannot slip through.
 
 `one_of("action", ("review", "escalate"))` allows only listed values for a field (exact match, missing field denied).
 `none_of("action", ("delete",))` is the denylist form: listed values are denied, a missing field passes.
+`max_per_value("claim_id", 2)` caps approved calls per distinct key value (here, two per claim id per run); `no_repeat` is its limit-1 case. Same rules: inside `all_of` / `any_of` / `audited`, counted only when the whole decision allows, exact-match keys.
 `no_repeat("invoice_id", tools=("pay",))` is a per-run duplicate guard: an id already used by an approved call is denied (exact match, so normalise ids first). The id is remembered only when the whole decision allows, and the rule must sit inside `all_of` / `any_of` / `audited`, like `cumulative_cap`.
 `amount_between("amount", 0, 500, low_exclusive=True)` bounds an amount on both sides; `max_amount` alone lets zero and negative amounts through.
 `max_calls(3, tools=("refund",))` caps the number of approved calls per run the same way (counted only when the whole decision allows).

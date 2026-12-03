@@ -184,6 +184,42 @@ def no_repeat(field: str, tools: tuple[str, ...] | None = None) -> Rule:
     return _with_plan(planner)(rule)
 
 
+def max_per_value(field: str, limit: int, tools: tuple[str, ...] | None = None) -> Rule:
+    """Stateful per-key call cap: allow at most `limit` approved calls for each
+    distinct value of `field` (for example two adjustments per claim id in one
+    run). `no_repeat` is the limit=1 case. Create one per run. A count is spent
+    only when the WHOLE decision allows, so placement inside all_of / any_of /
+    audited does not matter. Applies to the named tools only. A missing field, a
+    bool, or a value that is not a string or integer is denied; strings compare
+    exactly. `limit` must be a positive integer (ValueError otherwise). Calling
+    the rule directly raises UnsupportedComposition. Counts per value:
+    `rule.state["counts"]`. Illustrative; nothing here moves money."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("limit must be a positive integer")
+    state = {"counts": {}}
+
+    def planner(name: str, args: dict):
+        if tools is not None and name not in tools:
+            return []
+        value = args.get(field)
+        if isinstance(value, bool) or not isinstance(value, (str, int)):
+            return None
+        if state["counts"].get(value, 0) >= limit:
+            return None
+
+        def commit(v=value):
+            state["counts"][v] = state["counts"].get(v, 0) + 1
+        return [commit]
+
+    def rule(name: str, args: dict) -> bool:
+        raise UnsupportedComposition(
+            "max_per_value must be used inside all_of / any_of / audited; "
+            "wrap it as all_of(max_per_value(...)) to use it on its own")
+
+    rule.state = state              # type: ignore[attr-defined]
+    return _with_plan(planner)(rule)
+
+
 def require_fields(*fields: str, tools: tuple[str, ...] | None = None) -> Rule:
     """Deny calls missing any of the named arguments, or with an empty string
     value. Useful for regulated tools that must always carry an id or a reason,

@@ -255,3 +255,33 @@ def test_no_repeat_blocks_reused_ids_only_after_an_approved_call():
     assert rule("lookup", {"invoice_id": "INV-1"}) is True                 # out of scope
     with pytest.raises(UnsupportedComposition):
         nr("pay", {"invoice_id": "INV-9"})
+
+
+def test_max_per_value_caps_each_key_separately_and_spends_only_on_allow():
+    import pytest
+    from agentlab.policy import UnsupportedComposition, all_of, any_of, max_amount, max_per_value
+    mp = max_per_value("claim_id", 2, tools=("adjust",))
+    rule = all_of(mp, max_amount("amount", 100, tools=("adjust",)))
+    assert rule("adjust", {"claim_id": "C1", "amount": 500}) is False       # denied elsewhere: nothing counted
+    assert mp.state["counts"] == {}
+    assert [rule("adjust", {"claim_id": "C1", "amount": 10}) for _ in range(3)] == [True, True, False]
+    assert rule("adjust", {"claim_id": "C2", "amount": 10}) is True         # separate key, separate count
+    assert mp.state["counts"] == {"C1": 2, "C2": 1}
+    assert rule("adjust", {"amount": 1}) is False and rule("adjust", {"claim_id": True, "amount": 1}) is False
+    assert rule("lookup", {"claim_id": "C1"}) is True                       # out of scope
+    # an any_of branch that loses consumes nothing
+    mp2 = max_per_value("k", 1)
+    assert any_of(all_of(mp2, max_amount("amount", 1)), all_of(max_amount("amount", 50)))("t", {"k": "a", "amount": 20}) is True
+    assert mp2.state["counts"] == {}
+    with pytest.raises(UnsupportedComposition):
+        mp("adjust", {"claim_id": "C9"})
+    for bad in (0, -1, 1.5, True):
+        with pytest.raises(ValueError):
+            max_per_value("k", bad)
+
+
+def test_max_per_value_with_limit_one_matches_no_repeat():
+    from agentlab.policy import all_of, max_per_value, no_repeat
+    a, b = all_of(max_per_value("id", 1)), all_of(no_repeat("id"))
+    for i in ["x", "y", "x", "x", "z", "y"]:
+        assert a("t", {"id": i}) == b("t", {"id": i})
