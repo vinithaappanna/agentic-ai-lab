@@ -148,6 +148,7 @@ python examples/expense_audit_agent.py  # synthetic expense auditing (finance)
 python examples/benefits_rag_agent.py  # retrieval-as-a-tool, synthetic benefits FAQ
 python examples/guardrail_evals.py     # policy + eval cases: guardrail regression suite
 python examples/duplicate_invoice_evals.py   # no_repeat duplicate-invoice guard cases (record-only, no payment); documents the exact-match limit
+python examples/injection_evals.py   # scripted worst case: a claim note tries to steer the agent; the policy, not the model, must block it (a policy only covers actions it names)
 python -m pytest                      # run the offline test suite
 ```
 
