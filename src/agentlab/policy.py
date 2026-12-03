@@ -325,8 +325,12 @@ def amount_between(field: str, low: float, high: float, tools: tuple[str, ...] |
     low_exclusive=True to require value > low, e.g. a refund must be above 0).
     Note max_amount alone lets negative and zero amounts through; use this to
     close that gap. NaN, bool and non-numeric values are denied, as is a
-    missing field. Applies to the named tools only (others pass). Illustrative
+    missing field. Applies to the named tools only (others pass). Both bounds must be finite (a ValueError
+    otherwise), so +inf and -inf are always denied. Illustrative
     guardrail."""
+    import math
+    if not (math.isfinite(low) and math.isfinite(high)):
+        raise ValueError("low and high must be finite numbers")     # an infinite bound would make the range one-sided
     if low > high:
         raise ValueError("low must not exceed high")
 

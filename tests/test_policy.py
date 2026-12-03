@@ -304,7 +304,7 @@ def test_numeric_rules_deny_non_numeric_shapes():
     Documented limit, pinned on purpose: max_amount allows negative amounts and -inf
     (use amount_between to close that gap)."""
     from agentlab.policy import all_of, amount_between, cumulative_cap, max_amount, second_approver_above
-    bad = [float("nan"), float("inf"), True, "5", None, [5], {"a": 1}]
+    bad = [float("nan"), float("inf"), True, "5", None, [5], {"a": 1}]   # +inf separately from -inf below
     makers = {"max_amount": lambda: max_amount("amount", 100),
               "amount_between": lambda: amount_between("amount", 0, 100),
               "cumulative_cap": lambda: all_of(cumulative_cap("amount", 100)),
@@ -316,3 +316,54 @@ def test_numeric_rules_deny_non_numeric_shapes():
         assert rule("pay", {}) is False, (label, "missing")
     assert max_amount("amount", 100)("pay", {"amount": float("-inf")}) is True
     assert amount_between("amount", 0, 100)("pay", {"amount": float("-inf")}) is False
+
+
+def test_cumulative_cap_cannot_be_reduced_or_altered_by_invalid_attempts():
+    """Negative, -inf, +inf, NaN, bool, str and None amounts are denied and leave the running
+    total exactly as it was, so none of them can create headroom or poison state."""
+    from agentlab.policy import all_of, cumulative_cap
+    cap = cumulative_cap("amount", 100)
+    rule = all_of(cap)
+    assert rule("pay", {"amount": 70}) is True and cap.state["spent"] == 70
+    for v in (-1, -1e9, float("-inf"), float("inf"), float("nan"), True, "5", None):
+        assert rule("pay", {"amount": v}) is False, v
+        assert cap.state["spent"] == 70, v
+    assert rule("pay", {}) is False and cap.state["spent"] == 70
+    assert rule("pay", {"amount": 40}) is False          # no headroom was created by the negatives
+    assert rule("pay", {"amount": 30}) is True and cap.state["spent"] == 100
+
+
+def test_denied_by_another_rule_leaves_cap_untouched_even_for_huge_values():
+    from agentlab.policy import all_of, amount_between, cumulative_cap
+    cap = cumulative_cap("amount", 100)
+    rule = all_of(amount_between("amount", 0, 50, low_exclusive=True), cap)
+    assert rule("pay", {"amount": 60}) is False and cap.state["spent"] == 0
+    assert rule("pay", {"amount": 0}) is False and cap.state["spent"] == 0
+    assert rule("pay", {"amount": 50}) is True and cap.state["spent"] == 50
+
+
+def test_positive_and_negative_infinity_are_checked_separately():
+    from agentlab.policy import amount_between, max_amount, second_approver_above
+    pos, neg = float("inf"), float("-inf")
+    assert max_amount("a", 100)("t", {"a": pos}) is False
+    assert max_amount("a", 100)("t", {"a": neg}) is True          # ceiling-only by design
+    assert amount_between("a", 0, 100)("t", {"a": pos}) is False and amount_between("a", 0, 100)("t", {"a": neg}) is False
+    assert second_approver_above("a", 50)("t", {"a": pos}) is False   # above threshold, no approver
+    assert second_approver_above("a", 50)("t", {"a": neg}) is True    # at or below threshold passes
+
+
+def test_amount_between_requires_finite_bounds():
+    import pytest
+    from agentlab.policy import amount_between
+    for lo, hi in ((0, float("inf")), (float("-inf"), 10), (float("nan"), 10)):
+        with pytest.raises(ValueError):
+            amount_between("a", lo, hi)
+
+
+def test_payment_style_example_compositions_require_finite_positive_amounts():
+    """The shipped payment-style examples all pair their tool with amount_between(..., low_exclusive=True)."""
+    from agentlab.policy import all_of, allow_tools, amount_between
+    rule = all_of(allow_tools("refund"), amount_between("amount", 0, 100, low_exclusive=True))
+    for v in (0, -5, float("-inf"), float("inf"), float("nan"), 100.01):
+        assert rule("refund", {"amount": v}) is False, v
+    assert rule("refund", {"amount": 0.01}) is True and rule("refund", {"amount": 100}) is True

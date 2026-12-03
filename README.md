@@ -52,7 +52,7 @@ policy = all_of(allow_tools("refund"), amount_between("amount", 0, 100, low_excl
 agent = Agent(llm, tools, approver=policy)
 ```
 
-`max_amount` is upper-bound only on purpose: it is a pure ceiling, so zero and negative amounts pass.
+`max_amount` is upper-bound only on purpose: it is a pure ceiling, so zero, negative amounts and negative infinity pass (positive infinity and NaN are denied).
 For payment-style tools (refunds, adjustments) use `amount_between`, as the guardrail example does,
 so a negative "refund" cannot slip through.
 
