@@ -285,3 +285,34 @@ def test_max_per_value_with_limit_one_matches_no_repeat():
     a, b = all_of(max_per_value("id", 1)), all_of(no_repeat("id"))
     for i in ["x", "y", "x", "x", "z", "y"]:
         assert a("t", {"id": i}) == b("t", {"id": i})
+
+
+def test_cumulative_cap_denies_nan_and_stays_usable():
+    """Regression: a NaN amount used to be approved and turn the running total into NaN,
+    after which every later amount (even 1e9) passed the cap."""
+    from agentlab.policy import all_of, cumulative_cap
+    cap = cumulative_cap("amount", 100)
+    rule = all_of(cap)
+    assert rule("pay", {"amount": float("nan")}) is False
+    assert cap.state["spent"] == 0.0
+    assert rule("pay", {"amount": 1e9}) is False
+    assert rule("pay", {"amount": 60}) is True and rule("pay", {"amount": 50}) is False
+
+
+def test_numeric_rules_deny_non_numeric_shapes():
+    """Sweep: every numeric rule denies bool, str, None, list, NaN, inf and a missing field.
+    Documented limit, pinned on purpose: max_amount allows negative amounts and -inf
+    (use amount_between to close that gap)."""
+    from agentlab.policy import all_of, amount_between, cumulative_cap, max_amount, second_approver_above
+    bad = [float("nan"), float("inf"), True, "5", None, [5], {"a": 1}]
+    makers = {"max_amount": lambda: max_amount("amount", 100),
+              "amount_between": lambda: amount_between("amount", 0, 100),
+              "cumulative_cap": lambda: all_of(cumulative_cap("amount", 100)),
+              "second_approver_above": lambda: second_approver_above("amount", 50)}
+    for label, make in makers.items():
+        rule = make()
+        for v in bad:
+            assert rule("pay", {"amount": v}) is False, (label, v)
+        assert rule("pay", {}) is False, (label, "missing")
+    assert max_amount("amount", 100)("pay", {"amount": float("-inf")}) is True
+    assert amount_between("amount", 0, 100)("pay", {"amount": float("-inf")}) is False

@@ -121,7 +121,7 @@ def cumulative_cap(field: str, limit: float, tools: tuple[str, ...] | None = Non
     when the WHOLE decision allows, so placement inside all_of / any_of /
     audited does not matter: a call denied by another rule, an any_of branch
     that loses, or a failure after the cap consumes nothing. Missing,
-    non-numeric or negative values are denied. Calling the rule directly (or
+    non-numeric, NaN or negative values are denied. Calling the rule directly (or
     through a wrapper that is not all_of / any_of / audited) raises
     UnsupportedComposition rather than risking a wrong spend. Running total:
     `rule.state["spent"]`. Illustrative; nothing here moves money."""
@@ -131,8 +131,8 @@ def cumulative_cap(field: str, limit: float, tools: tuple[str, ...] | None = Non
         if tools is not None and name not in tools:
             return []
         value = args.get(field)
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
-            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or value < 0:
+            return None                 # NaN is denied: it would poison the running total and disable the cap
         if state["spent"] + value > limit:
             return None
 
