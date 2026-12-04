@@ -141,3 +141,21 @@ def test_ssn_with_spaces_is_redacted_but_bare_digit_runs_and_lookalikes_are_not(
     assert redact_text("123-45-6789") == "[SSN]"
     for keep in ("order 123456789", "date 2026 12 04", "ref 1234 56 7890", "ids 12 345 6789"):
         assert redact_text(keep) == keep, keep
+
+
+def test_redact_value_covers_tuples_sets_and_dict_keys():
+    """Regression: tuples, sets and dict keys passed through unredacted."""
+    from agentlab.redact import redact_value
+    out = redact_value({"a@b.com": ("123-45-6789", {"x": "x@y.org"}), "s": {"123-45-6789"}, "f": frozenset(["c@d.io"]), "n": 5})
+    assert out == {"[EMAIL]": ("[SSN]", {"x": "[EMAIL]"}), "s": {"[SSN]"}, "f": frozenset(["[EMAIL]"]), "n": 5}
+
+
+def test_redacted_keys_that_collide_are_kept_not_overwritten():
+    from agentlab.redact import redact_value
+    out = redact_value({"a@b.com": 1, "c@d.com": 2, "e@f.com": 3})
+    assert sorted(out.values()) == [1, 2, 3] and set(out) == {"[EMAIL]", "[EMAIL]#2", "[EMAIL]#3"}
+
+
+def test_untouched_keys_and_non_string_keys_are_preserved():
+    from agentlab.redact import redact_value
+    assert redact_value({"name": "ok", 3: "123-45-6789", ("t",): "x"}) == {"name": "ok", 3: "[SSN]", ("t",): "x"}

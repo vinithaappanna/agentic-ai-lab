@@ -86,13 +86,30 @@ def redact_text(text: str, extra: dict[str, str] | None = None) -> str:
 
 
 def redact_value(value, extra: dict[str, str] | None = None):
-    """Redact strings recursively inside dicts and lists; other types pass through."""
+    """Redact strings recursively inside dicts (keys too), lists, tuples, sets
+    and frozensets; other types pass through. Tuples and sets used to pass
+    through untouched, and so did dict keys, which leaked identifiers into
+    traces. If two keys redact to the same label (two different emails), the
+    later ones get a "#2", "#3" suffix so no entry is silently overwritten."""
     if isinstance(value, str):
         return redact_text(value, extra)
     if isinstance(value, dict):
-        return {k: redact_value(v, extra) for k, v in value.items()}
+        out: dict = {}
+        for k, v in value.items():
+            key = redact_value(k, extra)
+            if key in out and key is not k and isinstance(key, str):
+                n = 2
+                while f"{key}#{n}" in out:
+                    n += 1
+                key = f"{key}#{n}"
+            out[key] = redact_value(v, extra)
+        return out
     if isinstance(value, list):
         return [redact_value(v, extra) for v in value]
+    if isinstance(value, tuple) and not hasattr(value, "_fields"):
+        return tuple(redact_value(v, extra) for v in value)
+    if isinstance(value, (set, frozenset)):
+        return type(value)(redact_value(v, extra) for v in value)
     return value
 
 
