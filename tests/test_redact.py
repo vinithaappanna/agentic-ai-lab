@@ -132,3 +132,12 @@ def test_redact_finance_leaves_lookalikes_alone():
 def test_redact_finance_still_applies_default_patterns():
     from agentlab.redact import redact_finance
     assert redact_finance("SSN 123-45-6789") == "SSN [SSN]"
+
+
+def test_ssn_with_spaces_is_redacted_but_bare_digit_runs_and_lookalikes_are_not():
+    from agentlab.redact import redact_text
+    assert redact_text("ssn 123 45 6789 ok") == "ssn [SSN] ok"
+    assert redact_text("123-45 6789") == "[SSN]"
+    assert redact_text("123-45-6789") == "[SSN]"
+    for keep in ("order 123456789", "date 2026 12 04", "ref 1234 56 7890", "ids 12 345 6789"):
+        assert redact_text(keep) == keep, keep

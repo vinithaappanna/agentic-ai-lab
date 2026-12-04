@@ -1,6 +1,6 @@
 """Redact common identifiers from text before it is logged or exported.
 
-Pattern-based and deliberately conservative: it catches obvious US SSNs,
+Pattern-based and deliberately conservative: it catches obvious US SSNs (dashed or space-separated, not bare 9-digit runs),
 emails and phone numbers, plus caller-supplied patterns. It is a safety net
 for audit traces, not a compliance guarantee - do not feed it real PHI/PII.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 DEFAULT_PATTERNS = {
-    "SSN": r"\b\d{3}-\d{2}-\d{4}\b",
+    "SSN": r"\b\d{3}[- ]\d{2}[- ]\d{4}\b",      # dashed or space-separated; unseparated 9-digit runs are left alone
     "EMAIL": r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b",
     "PHONE": r"(?<!\d)(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!\d)",
 }
