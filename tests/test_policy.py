@@ -367,3 +367,16 @@ def test_payment_style_example_compositions_require_finite_positive_amounts():
     for v in (0, -5, float("-inf"), float("inf"), float("nan"), 100.01):
         assert rule("refund", {"amount": v}) is False, v
     assert rule("refund", {"amount": 0.01}) is True and rule("refund", {"amount": 100}) is True
+
+
+def test_stateful_id_rules_deny_blank_ids_and_record_nothing():
+    """A blank or whitespace-only id identifies nothing: approving it once would let an
+    invoice with no id through a duplicate guard. Denied, and nothing is remembered."""
+    from agentlab.policy import all_of, max_per_value, no_repeat
+    nr, mp = no_repeat("id"), max_per_value("id", 2)
+    for rule, key, store in ((all_of(nr), "seen", nr.state), (all_of(mp), "counts", mp.state)):
+        for v in ("", " ", "\t\n", None, True, 1.5, float("nan"), ["a"]):
+            assert rule("pay", {"id": v}) is False, (key, v)
+        assert not store[key]
+        assert rule("pay", {"id": "INV-1"}) is True and rule("pay", {"id": 7}) is True
+    assert all_of(nr)("pay", {"id": "INV-1"}) is False          # a real repeat is still caught

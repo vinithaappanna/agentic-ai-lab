@@ -154,8 +154,8 @@ def no_repeat(field: str, tools: tuple[str, ...] | None = None) -> Rule:
     claim id, say) was already used by an approved call in this run. Create one
     per run. Like cumulative_cap, a value is remembered only when the WHOLE
     decision allows, so a call denied by another rule can be retried with the
-    same id. Applies to the named tools only. A missing field, a bool, or a
-    value that is not a string or integer is denied. Strings compare exactly
+    same id. Applies to the named tools only. A missing field, a bool, a blank or
+    whitespace-only string, or a value that is not a string or integer is denied. Strings compare exactly
     (case-sensitive), so "INV-1" and "inv-1" count as different ids: normalise
     ids before the call if that matters. Calling the rule directly raises
     UnsupportedComposition. Seen values: `rule.state["seen"]`. Illustrative
@@ -166,8 +166,8 @@ def no_repeat(field: str, tools: tuple[str, ...] | None = None) -> Rule:
         if tools is not None and name not in tools:
             return []
         value = args.get(field)
-        if isinstance(value, bool) or not isinstance(value, (str, int)):
-            return None
+        if isinstance(value, bool) or not isinstance(value, (str, int)) or (isinstance(value, str) and not value.strip()):
+            return None                 # blank or whitespace-only ids are denied: they identify nothing
         if value in state["seen"]:
             return None
 
@@ -190,7 +190,7 @@ def max_per_value(field: str, limit: int, tools: tuple[str, ...] | None = None) 
     run). `no_repeat` is the limit=1 case. Create one per run. A count is spent
     only when the WHOLE decision allows, so placement inside all_of / any_of /
     audited does not matter. Applies to the named tools only. A missing field, a
-    bool, or a value that is not a string or integer is denied; strings compare
+    bool, a blank or whitespace-only string, or a value that is not a string or integer is denied; strings compare
     exactly. `limit` must be a positive integer (ValueError otherwise). Calling
     the rule directly raises UnsupportedComposition. Counts per value:
     `rule.state["counts"]`. Illustrative; nothing here moves money."""
@@ -202,8 +202,8 @@ def max_per_value(field: str, limit: int, tools: tuple[str, ...] | None = None) 
         if tools is not None and name not in tools:
             return []
         value = args.get(field)
-        if isinstance(value, bool) or not isinstance(value, (str, int)):
-            return None
+        if isinstance(value, bool) or not isinstance(value, (str, int)) or (isinstance(value, str) and not value.strip()):
+            return None                 # blank or whitespace-only ids are denied: they identify nothing
         if state["counts"].get(value, 0) >= limit:
             return None
 
