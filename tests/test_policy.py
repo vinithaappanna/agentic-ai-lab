@@ -402,3 +402,23 @@ def test_require_when_fails_closed_and_rejects_junk_values():
     assert r("t", {"code": 1, "auth": None})                                            # 1 != "A"
     assert not require_when("n", (1,), "auth")("t", {"n": 1})
     assert require_when("n", (1,), "auth")("t", {"n": True}) is True                    # True is not 1 here (type must match)
+
+
+def test_at_least_one_of_accepts_any_one_identifier():
+    from agentlab.policy import at_least_one_of
+    r = at_least_one_of("claim_id", "member_id", tools=("lookup",))
+    assert r("lookup", {"claim_id": "C-1"})
+    assert r("lookup", {"member_id": "M-9"})
+    assert r("lookup", {"claim_id": "C-1", "member_id": "M-9"})
+    assert not r("lookup", {})                                          # neither present
+    assert not r("lookup", {"claim_id": ""})                            # blank does not count
+    assert not r("lookup", {"claim_id": "   ", "member_id": None})      # whitespace and None do not count
+    assert r("lookup", {"claim_id": 0})                                 # a non-string value counts as present
+    assert r("search", {})                                              # other tools pass
+
+
+def test_at_least_one_of_requires_a_field_name():
+    from agentlab.policy import at_least_one_of
+    import pytest
+    with pytest.raises(ValueError):
+        at_least_one_of()

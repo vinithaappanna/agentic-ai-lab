@@ -413,3 +413,27 @@ def require_when(field: str, values: tuple, *required: str,
             return isinstance(v, (int, float)) and v == v and v not in (float("inf"), float("-inf"))
         return all(present(args.get(r)) for r in required)
     return rule
+
+
+def at_least_one_of(*fields: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls that carry no usable value for ANY of the named fields: at
+    least one must be present, and a blank or whitespace-only string does not
+    count. Complements require_fields, which needs ALL of them; use it when
+    any one identifier is enough, e.g. at_least_one_of("claim_id",
+    "member_id") on a lookup tool. Applies to the named tools only (others
+    pass). Raises ValueError when called without a field name, because the
+    rule could then never allow anything and that is a configuration error,
+    not a decision."""
+    if not fields:
+        raise ValueError("at_least_one_of needs at least one field name")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        for f in fields:
+            v = args.get(f)
+            if v is None or (isinstance(v, str) and not v.strip()):
+                continue
+            return True
+        return False
+    return rule

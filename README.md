@@ -57,6 +57,7 @@ For payment-style tools (refunds, adjustments) use `amount_between`, as the guar
 so a negative "refund" cannot slip through.
 
 `require_fields("claim_id", "reason")` denies calls missing a required argument.
+`at_least_one_of("claim_id", "member_id")` is the any-one form: the call needs a usable value for at least one of the fields (blank or whitespace-only strings do not count); it complements `require_fields` for tools that accept either identifier.
 `cumulative_cap("amount", 500)` adds a per-run running-total budget (one instance per run).
 `forbid_pattern("note", r"\b\d{3}-\d{2}-\d{4}\b")` denies calls whose text field matches a regex (for example an SSN-shaped value in a free-text note).
 
