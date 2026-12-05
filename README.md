@@ -182,6 +182,8 @@ model-agnostic.
 `different_fields("requested_by", "approved_by")` is a policy rule for separation of duties: a call is allowed only when both fields are present and differ. It denies on missing, empty or non-string values.
 `second_approver_above("amount", 1000)` is dual control: amounts above the threshold need a `second_approver` who differs from `approved_by`; amounts at or below it pass. It denies on missing or non-numeric amounts. Illustrative, not compliance logic.
 
+`require_when("procedure_code", ("27447",), "prior_auth_id")` is a conditional requirement: calls for the listed values must carry the named fields (non-blank string or finite number); other values pass. A missing trigger field is denied because the rule cannot tell whether the condition applies. Illustrative, not compliance logic.
+
 `trace.merge_audit_summaries([...])` combines per-run `audit_summary` results into one overview (summed steps, blocked, errors, per-action counts and stop reasons).
 `trace.review_flags(summary)` turns an audit or merged summary into plain-language flags (blocked rate above 20%, error rate above 10%, malformed lines, runs stopped for loop or step limits). Thresholds are illustrative starting points, not policy.
 

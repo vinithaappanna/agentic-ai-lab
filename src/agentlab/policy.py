@@ -385,3 +385,31 @@ def second_approver_above(field: str, threshold: float, approver_field: str = "s
         first, second = first.strip().casefold(), second.strip().casefold()
         return bool(first) and bool(second) and first != second
     return rule
+
+
+def require_when(field: str, values: tuple, *required: str,
+                 tools: tuple[str, ...] | None = None) -> Rule:
+    """Conditional requirement: when `field` equals one of `values`, every
+    argument in `required` must be present and non-blank, e.g.
+    require_when("procedure_code", ("27447", "29881"), "prior_auth_id") makes a
+    call for those codes carry a prior authorization id. A call whose `field`
+    holds some other value passes. A missing `field` is denied, because the
+    rule cannot tell whether the condition applies. A required value counts
+    only if it is a non-blank string or a finite number (bool, None, NaN, empty
+    and whitespace-only strings do not). Applies to the named tools only
+    (others pass). Illustrative control, not compliance logic."""
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        if field not in args:
+            return False
+        if not any(args[field] == v and type(args[field]) is type(v) for v in values):
+            return True
+        def present(v) -> bool:
+            if isinstance(v, bool):
+                return False
+            if isinstance(v, str):
+                return bool(v.strip())
+            return isinstance(v, (int, float)) and v == v and v not in (float("inf"), float("-inf"))
+        return all(present(args.get(r)) for r in required)
+    return rule

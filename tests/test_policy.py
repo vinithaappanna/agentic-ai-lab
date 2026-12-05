@@ -380,3 +380,25 @@ def test_stateful_id_rules_deny_blank_ids_and_record_nothing():
         assert not store[key]
         assert rule("pay", {"id": "INV-1"}) is True and rule("pay", {"id": 7}) is True
     assert all_of(nr)("pay", {"id": "INV-1"}) is False          # a real repeat is still caught
+
+
+def test_require_when_demands_fields_only_for_the_triggering_values():
+    from agentlab.policy import require_when
+    r = require_when("procedure_code", ("27447", "29881"), "prior_auth_id", tools=("approve",))
+    assert r("approve", {"procedure_code": "99213"})                                    # other code: no requirement
+    assert r("approve", {"procedure_code": "27447", "prior_auth_id": "PA-1"})
+    assert not r("approve", {"procedure_code": "27447"})
+    assert not r("approve", {"procedure_code": "29881", "prior_auth_id": "  "})
+    assert r("lookup", {"procedure_code": "27447"})                                     # other tools pass
+
+
+def test_require_when_fails_closed_and_rejects_junk_values():
+    from agentlab.policy import require_when
+    r = require_when("code", ("A",), "auth")
+    assert not r("t", {})                                                               # condition unknowable
+    for junk in (None, "", True, float("nan"), float("inf"), [], {}):
+        assert not r("t", {"code": "A", "auth": junk}), junk
+    assert r("t", {"code": "A", "auth": 12345})
+    assert r("t", {"code": 1, "auth": None})                                            # 1 != "A"
+    assert not require_when("n", (1,), "auth")("t", {"n": 1})
+    assert require_when("n", (1,), "auth")("t", {"n": True}) is True                    # True is not 1 here (type must match)
