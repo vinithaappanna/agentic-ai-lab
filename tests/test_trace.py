@@ -133,3 +133,20 @@ def test_review_flags_clean_run_and_thresholds_and_merged():
     merged = {"steps": 20, "blocked": 0, "errors": 0, "stopped_reasons": {"final": 3, "loop_detected": 2, "unknown": 1}}
     assert review_flags(merged) == ["2 run(s) stopped for 'loop_detected'"]
     assert review_flags({"steps": 10, "blocked": 3}, max_blocked_rate=0.5) == []
+
+
+def test_audit_summary_survives_non_object_json_and_non_string_fields():
+    """Regression: lines like 5, [1], null crashed with AttributeError and a dict/list action crashed
+    with TypeError, although the docstring promises malformed lines are counted, not fatal."""
+    from agentlab.trace import audit_summary, merge_audit_summaries
+    text = "\n".join(['5', '[1, 2]', 'null', '"x"', 'not json',
+                      '{"type": "step", "action": {"a": 1}}',
+                      '{"type": "step", "action": ["x"], "blocked": true}',
+                      '{"type": "step", "action": 7, "observation": "error: boom"}',
+                      '{"type": "step", "action": "ok", "observation": "fine"}',
+                      '{"type": "summary", "stopped_reason": {"x": 1}}'])
+    s = audit_summary(text)
+    assert s["malformed_lines"] == 5 and s["steps"] == 4
+    assert s["actions"] == {"(invalid)": 3, "ok": 1} and s["blocked_actions"] == {"(invalid)": 1}
+    assert s["errors"] == 1 and s["stopped_reason"] is None
+    assert merge_audit_summaries([s])["stopped_reasons"] == {"unknown": 1}

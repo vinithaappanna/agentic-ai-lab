@@ -85,8 +85,8 @@ def audit_summary(jsonl_text: str) -> dict:
     """Read a trace written by to_jsonl back and summarize it for a reviewer:
     steps, how many the approval gate blocked, how many returned an error
     observation (same rule as stats: not blocked, observation starts with
-    'error'), which actions ran, were blocked or errored, and how the run stopped. Malformed lines are counted, not
-    fatal, so one bad line does not hide the rest of the audit trail."""
+    'error'), which actions ran, were blocked or errored, and how the run stopped. Malformed lines (bad JSON, or JSON that is not an
+    object) are counted, not fatal; a non-string action is filed under "(invalid)", so one bad line does not hide the rest of the audit trail."""
     steps = blocked = errors = bad = 0
     error_actions: dict[str, int] = {}
     actions: dict[str, int] = {}
@@ -100,9 +100,14 @@ def audit_summary(jsonl_text: str) -> dict:
         except json.JSONDecodeError:
             bad += 1
             continue
+        if not isinstance(row, dict):       # valid JSON that is not an object (5, [], null, "x")
+            bad += 1
+            continue
         if row.get("type") == "step":
             steps += 1
             name = row.get("action") or "(none)"
+            if not isinstance(name, str):    # a dict, list or number cannot be an action name
+                name = "(invalid)"
             actions[name] = actions.get(name, 0) + 1
             if row.get("blocked"):
                 blocked += 1
@@ -111,7 +116,8 @@ def audit_summary(jsonl_text: str) -> dict:
                 errors += 1
                 error_actions[name] = error_actions.get(name, 0) + 1
         elif row.get("type") == "summary":
-            stopped = row.get("stopped_reason")
+            reason = row.get("stopped_reason")
+            stopped = reason if isinstance(reason, str) else None
     return {"steps": steps, "blocked": blocked, "actions": dict(sorted(actions.items())),
             "blocked_actions": dict(sorted(blocked_actions.items())),
             "errors": errors, "error_actions": dict(sorted(error_actions.items())),
