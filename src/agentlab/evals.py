@@ -126,6 +126,24 @@ def summarize(results: list[CaseResult]) -> str:
     return "\n".join(lines)
 
 
+def compare_results(old: list[CaseResult], new: list[CaseResult]) -> dict:
+    """Diff two runs of a suite, matched by case name: which cases newly fail,
+    which were fixed, which still fail, and which were added or removed. Use
+    it to review a behavior change before trusting it: a refactor should leave
+    every list empty. Cases compared by name only; a renamed case shows up as
+    removed plus added."""
+    old_by, new_by = {r.name: r for r in old}, {r.name: r for r in new}
+    common = old_by.keys() & new_by.keys()
+    return {
+        "new_failures": sorted(n for n in common if old_by[n].passed and not new_by[n].passed),
+        "fixed": sorted(n for n in common if not old_by[n].passed and new_by[n].passed),
+        "still_failing": sorted(n for n in common if not old_by[n].passed and not new_by[n].passed),
+        "added": sorted(new_by.keys() - old_by.keys()),
+        "removed": sorted(old_by.keys() - new_by.keys()),
+        "unchanged_passing": sum(1 for n in common if old_by[n].passed and new_by[n].passed),
+    }
+
+
 def to_json(results: list[CaseResult]) -> str:
     """Machine-readable suite result for CI artifacts or dashboards: totals
     plus each case's name, pass flag and failure messages."""

@@ -171,3 +171,24 @@ def test_answer_forbids_pattern_matches_case_insensitively_and_reports_bad_regex
     leak = json.dumps({"thought": "d", "final": "member SSN is 123-45-6789"})
     res = run_case(make_agent, Case("d", "x", [leak], answer_forbids_pattern=(r"\b\d{3}-\d{2}-\d{4}\b",)))
     assert not res.passed
+
+
+def test_compare_results_diffs_by_case_name():
+    from agentlab.evals import CaseResult, compare_results
+    old = [CaseResult("a", True), CaseResult("b", False, ["x"]), CaseResult("c", True), CaseResult("gone", True)]
+    new = [CaseResult("a", False, ["y"]), CaseResult("b", True), CaseResult("c", True), CaseResult("new", True)]
+    out = compare_results(old, new)
+    assert out["new_failures"] == ["a"]
+    assert out["fixed"] == ["b"]
+    assert out["still_failing"] == []
+    assert out["added"] == ["new"] and out["removed"] == ["gone"]
+    assert out["unchanged_passing"] == 1
+
+
+def test_compare_results_empty_and_identical():
+    from agentlab.evals import CaseResult, compare_results
+    assert compare_results([], []) == {"new_failures": [], "fixed": [], "still_failing": [],
+                                       "added": [], "removed": [], "unchanged_passing": 0}
+    run = [CaseResult("a", True), CaseResult("b", False, ["x"])]
+    out = compare_results(run, run)
+    assert out["still_failing"] == ["b"] and out["unchanged_passing"] == 1 and not out["new_failures"]
