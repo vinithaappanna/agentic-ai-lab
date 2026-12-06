@@ -150,3 +150,26 @@ def test_audit_summary_survives_non_object_json_and_non_string_fields():
     assert s["actions"] == {"(invalid)": 3, "ok": 1} and s["blocked_actions"] == {"(invalid)": 1}
     assert s["errors"] == 1 and s["stopped_reason"] is None
     assert merge_audit_summaries([s])["stopped_reasons"] == {"unknown": 1}
+
+
+def test_diff_audit_summaries_deltas_and_missing_keys():
+    from agentlab.trace import diff_audit_summaries
+    old = {"steps": 4, "blocked": 0, "errors": 1, "actions": {"lookup": 3, "refund": 1}, "blocked_actions": {},
+           "stopped_reason": "final_answer"}
+    new = {"steps": 5, "blocked": 1, "errors": 0, "actions": {"lookup": 3, "refund": 1, "flag": 1},
+           "blocked_actions": {"refund": 1}, "stopped_reason": "max_steps"}
+    out = diff_audit_summaries(old, new)
+    assert (out["steps"], out["blocked"], out["errors"]) == (1, 1, -1)
+    assert out["actions_changed"] == {"flag": 1}
+    assert out["blocked_actions_changed"] == {"refund": 1}
+    assert out["stopped_reason"] == {"old": "final_answer", "new": "max_steps"}
+    assert old["actions"] == {"lookup": 3, "refund": 1}              # inputs untouched
+
+
+def test_diff_audit_summaries_identical_and_empty():
+    from agentlab.trace import diff_audit_summaries
+    out = diff_audit_summaries({}, {})
+    assert out == {"steps": 0, "blocked": 0, "errors": 0, "actions_changed": {}, "blocked_actions_changed": {},
+                   "stopped_reason": {"old": None, "new": None}}
+    s = {"steps": 2, "actions": {"a": 2}}
+    assert diff_audit_summaries(s, s)["actions_changed"] == {}

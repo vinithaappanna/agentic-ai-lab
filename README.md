@@ -186,6 +186,7 @@ model-agnostic.
 `require_when("procedure_code", ("27447",), "prior_auth_id")` is a conditional requirement: calls for the listed values must carry the named fields (non-blank string or finite number); other values pass. A missing trigger field is denied because the rule cannot tell whether the condition applies. Illustrative, not compliance logic.
 
 `trace.merge_audit_summaries([...])` combines per-run `audit_summary` results into one overview (summed steps, blocked, errors, per-action counts and stop reasons).
+`trace.diff_audit_summaries(old, new)` compares two summaries (for example before and after a policy change): changes in steps, blocked and errors, per-action count changes and the stop reasons. It shows what changed, not whether the change was right.
 `trace.review_flags(summary)` turns an audit or merged summary into plain-language flags (blocked rate above 20%, error rate above 10%, malformed lines, runs stopped for loop or step limits). Thresholds are illustrative starting points, not policy.
 
 Opt-in `FINANCE_PATTERNS` (IBAN, labeled routing and account numbers) go the same way: `redact_text(text, FINANCE_PATTERNS)`. `iban_valid` (mod-97) and `aba_valid` (ABA checksum) let callers confirm a candidate before masking. Illustrative; not a compliance control. `redact_finance(text)` is the checksum-gated variant: it masks IBAN- and routing-shaped strings only when the checksum passes, so look-alike codes survive (typo-ed real identifiers are then missed).
