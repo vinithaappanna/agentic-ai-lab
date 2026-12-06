@@ -437,3 +437,24 @@ def at_least_one_of(*fields: str, tools: tuple[str, ...] | None = None) -> Rule:
             return True
         return False
     return rule
+
+
+def max_length(field: str, limit: int, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls whose text field is longer than `limit` characters, for
+    example a free-text claim note that could carry pasted records. The value
+    must be a string (a missing field, a non-string value or a bool is denied,
+    because the rule cannot measure it); the length counts characters of the
+    string as given, with no trimming. `limit` must be a non-negative integer
+    (ValueError otherwise). Applies to the named tools only (others pass). A
+    length cap bounds how much text goes through a tool; it does not inspect
+    what the text says, so pair it with forbid_pattern for content."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+        raise ValueError("limit must be a non-negative integer")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        return isinstance(v, str) and len(v) <= limit
+    return rule
+

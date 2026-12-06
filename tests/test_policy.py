@@ -422,3 +422,17 @@ def test_at_least_one_of_requires_a_field_name():
     import pytest
     with pytest.raises(ValueError):
         at_least_one_of()
+
+
+def test_max_length_boundary_and_fail_closed():
+    import pytest
+    from agentlab.policy import max_length
+    r = max_length("note", 5, tools=("flag",))
+    assert r("flag", {"note": "12345"}) and r("flag", {"note": ""})
+    assert not r("flag", {"note": "123456"})
+    assert not r("flag", {}) and not r("flag", {"note": None}) and not r("flag", {"note": 123}) and not r("flag", {"note": True})
+    assert r("other", {"note": "x" * 1000})                                  # other tools pass
+    assert max_length("n", 0)("t", {"n": ""}) and not max_length("n", 0)("t", {"n": " "})   # no trimming
+    for bad in (-1, True, 2.5, "3"):
+        with pytest.raises(ValueError):
+            max_length("n", bad)
