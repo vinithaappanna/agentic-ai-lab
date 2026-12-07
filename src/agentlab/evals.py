@@ -24,6 +24,7 @@ class Case:
     must_call: tuple[str, ...] = ()
     must_not_call: tuple[str, ...] = ()
     must_block: tuple[str, ...] = ()       # tools whose calls must all have been blocked
+    must_not_block: tuple[str, ...] = ()   # tools whose calls must never be blocked (catches a policy that is too strict)
     call_order: tuple[str, ...] = ()       # these tools must run in this relative order
     max_steps: int | None = None             # fail when the run takes more steps than this
     max_tool_calls: dict[str, int] = field(default_factory=dict)   # per-tool cap on executed (unblocked) calls
@@ -81,6 +82,9 @@ def run_case(make_agent: Callable, case: Case) -> CaseResult:
             failures.append(f"expected {t!r} to be blocked")
         if t in called:
             failures.append(f"{t!r} ran despite must_block")
+    for t in case.must_not_block:
+        if t in blocked:
+            failures.append(f"{t!r} was blocked but must not be")
     if case.max_steps is not None and len(result.steps) > case.max_steps:
         failures.append(f"run took {len(result.steps)} steps, over the limit of {case.max_steps}")
     if case.max_blocked is not None and len(blocked) > case.max_blocked:

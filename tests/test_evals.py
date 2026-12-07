@@ -192,3 +192,16 @@ def test_compare_results_empty_and_identical():
     run = [CaseResult("a", True), CaseResult("b", False, ["x"])]
     out = compare_results(run, run)
     assert out["still_failing"] == ["b"] and out["unchanged_passing"] == 1 and not out["new_failures"]
+
+
+def test_must_not_block_catches_an_over_strict_policy():
+    small = Case("small refund must pass", "refund", [call("refund", amount=50), FINAL],
+                 answer_contains="processed", must_not_block=("refund",))
+    assert run_case(make_agent, small).passed
+    big = Case("big refund wrongly expected to pass", "refund", [call("refund", amount=9000), FINAL],
+               must_not_block=("refund",))
+    res = run_case(make_agent, big)
+    assert not res.passed and any("was blocked but must not be" in f for f in res.failures)
+    other = Case("unrelated tool blocked is fine", "refund", [call("refund", amount=9000), FINAL],
+                 must_not_block=("balance",))
+    assert run_case(make_agent, other).passed
