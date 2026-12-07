@@ -478,3 +478,23 @@ def min_length(field: str, limit: int, tools: tuple[str, ...] | None = None) -> 
         v = args.get(field)
         return isinstance(v, str) and len(v.strip()) >= limit
     return rule
+
+
+def require_format(field: str, pattern: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls whose string `field` does not match the regex `pattern` in
+    full (re.fullmatch), e.g. a claim id shaped like CLM-000123:
+    require_format("claim_id", r"CLM-\\d{6}"). The opposite of forbid_pattern:
+    that one blocks a bad shape, this one demands a good one. A missing or
+    non-string value is denied, because it cannot be checked. An invalid
+    pattern raises re.error when the rule is built, not when it runs. Applies
+    to the named tools only (others pass). A format check shows the value is
+    well formed, not that the record exists or belongs to the caller."""
+    import re
+    rx = re.compile(pattern)
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        return isinstance(v, str) and rx.fullmatch(v) is not None
+    return rule

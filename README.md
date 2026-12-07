@@ -64,6 +64,8 @@ so a negative "refund" cannot slip through.
 `cumulative_cap("amount", 500)` adds a per-run running-total budget (one instance per run).
 `forbid_pattern("note", r"\b\d{3}-\d{2}-\d{4}\b")` denies calls whose text field matches a regex (for example an SSN-shaped value in a free-text note).
 
+`require_format("claim_id", r"CLM-\d{6}")` denies calls whose text field does not match a regex in full (missing or non-string values are denied). It shows a value is well formed, not that the record exists.
+
 `one_of("action", ("review", "escalate"))` allows only listed values for a field (exact match, missing field denied).
 `none_of("action", ("delete",))` is the denylist form: listed values are denied, a missing field passes.
 `max_per_value("claim_id", 2)` caps approved calls per distinct key value (here, two per claim id per run); `no_repeat` is its limit-1 case. Same rules: inside `all_of` / `any_of` / `audited`, counted only when the whole decision allows, exact-match keys.

@@ -451,3 +451,18 @@ def test_min_length_strips_whitespace_boundary_and_fail_closed():
             min_length("why", bad)
     band = all_of(min_length("why", 3), max_length("why", 6))
     assert band("t", {"why": "abcd"}) and not band("t", {"why": "ab"}) and not band("t", {"why": "abcdefg"})
+
+
+def test_require_format_full_match_and_fail_closed():
+    import re
+    import pytest
+    from agentlab.policy import require_format, forbid_pattern, all_of
+    r = require_format("claim_id", r"CLM-\d{6}", tools=("lookup",))
+    assert r("lookup", {"claim_id": "CLM-000123"})
+    assert not r("lookup", {"claim_id": "CLM-000123 "}) and not r("lookup", {"claim_id": "xCLM-000123"})   # full match only
+    assert not r("lookup", {"claim_id": "CLM-12"}) and not r("lookup", {}) and not r("lookup", {"claim_id": 123456})
+    assert r("other", {})
+    with pytest.raises(re.error):
+        require_format("x", "(")
+    both = all_of(require_format("id", r"[A-Z]{3}-\d+"), forbid_pattern("id", r"-0+$"))
+    assert both("t", {"id": "ABC-12"}) and not both("t", {"id": "ABC-000"})
