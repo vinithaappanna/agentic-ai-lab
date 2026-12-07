@@ -458,3 +458,23 @@ def max_length(field: str, limit: int, tools: tuple[str, ...] | None = None) -> 
         return isinstance(v, str) and len(v) <= limit
     return rule
 
+
+
+def min_length(field: str, limit: int, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls whose text field is shorter than `limit` characters once
+    leading and trailing whitespace is removed, for example a justification
+    that must say something before an approval tool runs. The value must be a
+    string (a missing field, a non-string value or a bool is denied). Padding
+    with spaces does not help, but padding with filler characters does: a
+    length floor only checks that something was written, not that it makes
+    sense. `limit` must be a positive integer (ValueError otherwise). Applies
+    to the named tools only (others pass). Pair with max_length for a band."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("limit must be a positive integer")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        return isinstance(v, str) and len(v.strip()) >= limit
+    return rule

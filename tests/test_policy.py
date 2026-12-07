@@ -436,3 +436,18 @@ def test_max_length_boundary_and_fail_closed():
     for bad in (-1, True, 2.5, "3"):
         with pytest.raises(ValueError):
             max_length("n", bad)
+
+
+def test_min_length_strips_whitespace_boundary_and_fail_closed():
+    import pytest
+    from agentlab.policy import min_length, max_length, all_of
+    r = min_length("why", 5, tools=("approve",))
+    assert r("approve", {"why": "12345"}) and not r("approve", {"why": "1234"})
+    assert not r("approve", {"why": "  ab  " + " " * 10})        # whitespace padding does not count
+    assert r("approve", {"why": "  12345  "})
+    assert r("other", {}) and not r("approve", {}) and not r("approve", {"why": 12345}) and not r("approve", {"why": True})
+    for bad in (0, -1, True, 2.5, "3"):
+        with pytest.raises(ValueError):
+            min_length("why", bad)
+    band = all_of(min_length("why", 3), max_length("why", 6))
+    assert band("t", {"why": "abcd"}) and not band("t", {"why": "ab"}) and not band("t", {"why": "abcdefg"})

@@ -59,6 +59,8 @@ so a negative "refund" cannot slip through.
 `require_fields("claim_id", "reason")` denies calls missing a required argument.
 `at_least_one_of("claim_id", "member_id")` is the any-one form: the call needs a usable value for at least one of the fields (blank or whitespace-only strings do not count); it complements `require_fields` for tools that accept either identifier.
 `max_length("note", 200)` caps the length of a text argument (missing or non-string values are denied). It bounds how much text goes through a tool and does not inspect content, so pair it with `forbid_pattern`.
+
+`min_length("why", 10)` requires a text argument of at least that many characters after trimming whitespace (missing or non-string values are denied). It checks that something was written, not that it makes sense; combine with `max_length` for a band.
 `cumulative_cap("amount", 500)` adds a per-run running-total budget (one instance per run).
 `forbid_pattern("note", r"\b\d{3}-\d{2}-\d{4}\b")` denies calls whose text field matches a regex (for example an SSN-shaped value in a free-text note).
 
