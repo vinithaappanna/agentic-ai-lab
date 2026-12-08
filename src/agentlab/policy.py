@@ -498,3 +498,27 @@ def require_format(field: str, pattern: str, tools: tuple[str, ...] | None = Non
         v = args.get(field)
         return isinstance(v, str) and rx.fullmatch(v) is not None
     return rule
+
+
+def amount_multiple_of(field: str, step: float, tools: tuple[str, ...] | None = None) -> Rule:
+    """Allow calls whose numeric `field` is a whole multiple of `step`, for
+    example amount_multiple_of("amount", 0.01) to refuse fractions of a cent
+    or amount_multiple_of("amount", 5) for five-unit increments. The check
+    works on a rounded ratio, so a float such as 0.07 passes for a 0.01 step
+    even though it is not exact in binary. NaN, infinity, bool, non-numeric
+    and missing values are denied. `step` must be a finite number above 0
+    (ValueError otherwise). Applies to the named tools only (others pass). It
+    checks granularity, not size: pair it with amount_between."""
+    import math
+    if isinstance(step, bool) or not isinstance(step, (int, float)) or not math.isfinite(step) or step <= 0:
+        raise ValueError("step must be a finite number above 0")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            return False
+        ratio = v / step
+        return abs(ratio - round(ratio)) < 1e-9
+    return rule

@@ -466,3 +466,21 @@ def test_require_format_full_match_and_fail_closed():
         require_format("x", "(")
     both = all_of(require_format("id", r"[A-Z]{3}-\d+"), forbid_pattern("id", r"-0+$"))
     assert both("t", {"id": "ABC-12"}) and not both("t", {"id": "ABC-000"})
+
+
+def test_amount_multiple_of_granularity_and_fail_closed():
+    import pytest
+    from agentlab.policy import amount_multiple_of, amount_between, all_of
+    cents = amount_multiple_of("amount", 0.01, tools=("refund",))
+    assert cents("refund", {"amount": 0.07}) and cents("refund", {"amount": 12.34}) and cents("refund", {"amount": 5})
+    assert not cents("refund", {"amount": 12.345}) and not cents("refund", {"amount": 0.001})
+    five = amount_multiple_of("amount", 5)
+    assert five("t", {"amount": 25}) and five("t", {"amount": 0}) and not five("t", {"amount": 26})
+    for bad in (None, True, "5", float("nan"), float("inf")):
+        assert not five("t", {"amount": bad})
+    assert not five("t", {}) and cents("other", {})
+    for bad in (0, -1, True, float("nan"), float("inf"), "1"):
+        with pytest.raises(ValueError):
+            amount_multiple_of("amount", bad)
+    both = all_of(amount_between("amount", 0, 100, low_exclusive=True), amount_multiple_of("amount", 5))
+    assert both("t", {"amount": 50}) and not both("t", {"amount": 0}) and not both("t", {"amount": 52})

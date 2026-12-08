@@ -66,6 +66,8 @@ so a negative "refund" cannot slip through.
 
 `require_format("claim_id", r"CLM-\d{6}")` denies calls whose text field does not match a regex in full (missing or non-string values are denied). It shows a value is well formed, not that the record exists.
 
+`amount_multiple_of("amount", 0.01)` allows only numeric amounts that are a whole multiple of the step (for example no fractions of a cent, or five-unit increments). Non-numeric, NaN, infinite and missing values are denied. It checks granularity, not size, so pair it with `amount_between`.
+
 `one_of("action", ("review", "escalate"))` allows only listed values for a field (exact match, missing field denied).
 `none_of("action", ("delete",))` is the denylist form: listed values are denied, a missing field passes.
 `max_per_value("claim_id", 2)` caps approved calls per distinct key value (here, two per claim id per run); `no_repeat` is its limit-1 case. Same rules: inside `all_of` / `any_of` / `audited`, counted only when the whole decision allows, exact-match keys.
