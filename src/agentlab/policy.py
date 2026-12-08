@@ -522,3 +522,23 @@ def amount_multiple_of(field: str, step: float, tools: tuple[str, ...] | None = 
         ratio = v / step
         return abs(ratio - round(ratio)) < 1e-9
     return rule
+
+
+def max_items(field: str, limit: int, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls whose list or tuple `field` holds more than `limit` items,
+    for example a bulk tool that takes a list of claim ids and should never
+    touch more than 20 at once. An empty list passes. The value must be a list
+    or tuple (a missing field, a string, a dict or any other type is denied,
+    because a string would otherwise be measured by characters). `limit` must
+    be a non-negative integer (ValueError otherwise). Applies to the named
+    tools only (others pass). It bounds the size of one call, not the total
+    across calls: pair it with max_calls or cumulative_cap."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+        raise ValueError("limit must be a non-negative integer")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        return isinstance(v, (list, tuple)) and len(v) <= limit
+    return rule

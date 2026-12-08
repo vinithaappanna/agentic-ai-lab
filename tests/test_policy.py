@@ -484,3 +484,18 @@ def test_amount_multiple_of_granularity_and_fail_closed():
             amount_multiple_of("amount", bad)
     both = all_of(amount_between("amount", 0, 100, low_exclusive=True), amount_multiple_of("amount", 5))
     assert both("t", {"amount": 50}) and not both("t", {"amount": 0}) and not both("t", {"amount": 52})
+
+
+def test_max_items_boundary_types_and_bad_limit():
+    import pytest
+    from agentlab.policy import max_items
+    r = max_items("ids", 2, tools=("bulk",))
+    assert r("bulk", {"ids": []}) and r("bulk", {"ids": [1, 2]}) and r("bulk", {"ids": (1, 2)})
+    assert not r("bulk", {"ids": [1, 2, 3]})
+    for bad in ("ab", {"a": 1}, None, 5):
+        assert not r("bulk", {"ids": bad})                     # a string is not measured by characters
+    assert not r("bulk", {}) and r("other", {})
+    assert max_items("ids", 0)("t", {"ids": []}) and not max_items("ids", 0)("t", {"ids": [1]})
+    for bad in (-1, True, 1.5, "2"):
+        with pytest.raises(ValueError):
+            max_items("ids", bad)
