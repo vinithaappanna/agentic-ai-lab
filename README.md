@@ -70,6 +70,8 @@ so a negative "refund" cannot slip through.
 
 `max_items("ids", 20)` denies calls whose list argument holds more than that many items (a string, missing or non-list value is denied). It bounds one call, not the total across calls, so pair it with `max_calls` or `cumulative_cap`.
 
+`unique_items("ids")` denies calls whose list argument repeats an item (compared with `==`, so `1` and `1.0` match; a string, missing or non-list value is denied). It checks one call, not repeats across calls: use `no_repeat` for that.
+
 `one_of("action", ("review", "escalate"))` allows only listed values for a field (exact match, missing field denied).
 `none_of("action", ("delete",))` is the denylist form: listed values are denied, a missing field passes.
 `max_per_value("claim_id", 2)` caps approved calls per distinct key value (here, two per claim id per run); `no_repeat` is its limit-1 case. Same rules: inside `all_of` / `any_of` / `audited`, counted only when the whole decision allows, exact-match keys.

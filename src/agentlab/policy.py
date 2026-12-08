@@ -542,3 +542,26 @@ def max_items(field: str, limit: int, tools: tuple[str, ...] | None = None) -> R
         v = args.get(field)
         return isinstance(v, (list, tuple)) and len(v) <= limit
     return rule
+
+
+def unique_items(field: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls whose list or tuple `field` contains the same item twice, for
+    example a bulk tool that takes claim ids, where a repeated id would be
+    processed twice. An empty or one-item list passes. Items are compared with
+    ==, so 1 and 1.0 count as duplicates and unhashable items such as dicts
+    work. The value must be a list or tuple (a missing field, a string or any
+    other type is denied). Applies to the named tools only (others pass). It
+    checks one call, not repeats across calls: use no_repeat for that."""
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        if not isinstance(v, (list, tuple)):
+            return False
+        seen: list = []
+        for item in v:
+            if any(item == s for s in seen):
+                return False
+            seen.append(item)
+        return True
+    return rule

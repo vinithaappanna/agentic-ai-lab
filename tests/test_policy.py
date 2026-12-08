@@ -499,3 +499,17 @@ def test_max_items_boundary_types_and_bad_limit():
     for bad in (-1, True, 1.5, "2"):
         with pytest.raises(ValueError):
             max_items("ids", bad)
+
+
+def test_unique_items_duplicates_types_and_scope():
+    from agentlab.policy import unique_items, max_items, all_of
+    r = unique_items("ids", tools=("bulk",))
+    assert r("bulk", {"ids": []}) and r("bulk", {"ids": ["a"]}) and r("bulk", {"ids": ["a", "b"]})
+    assert not r("bulk", {"ids": ["a", "b", "a"]}) and not r("bulk", {"ids": ("x", "x")})
+    assert not r("bulk", {"ids": [1, 1.0]})                    # == compares equal
+    assert r("bulk", {"ids": [{"k": 1}, {"k": 2}]}) and not r("bulk", {"ids": [{"k": 1}, {"k": 1}]})
+    for bad in ("aa", {"a": 1}, None, 5):
+        assert not r("bulk", {"ids": bad})
+    assert not r("bulk", {}) and r("other", {"ids": ["a", "a"]})
+    both = all_of(max_items("ids", 2), unique_items("ids"))
+    assert both("t", {"ids": [1, 2]}) and not both("t", {"ids": [1, 1]}) and not both("t", {"ids": [1, 2, 3]})
