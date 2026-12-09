@@ -28,6 +28,7 @@ class Case:
     call_order: tuple[str, ...] = ()       # these tools must run in this relative order
     max_steps: int | None = None             # fail when the run takes more steps than this
     max_tool_calls: dict[str, int] = field(default_factory=dict)   # per-tool cap on executed (unblocked) calls
+    min_tool_calls: dict[str, int] = field(default_factory=dict)   # per-tool floor on executed (unblocked) calls, e.g. verify twice before acting
     must_call_with: dict[str, dict] = field(default_factory=dict)   # tool -> arguments some executed call must include
     must_not_call_with: dict[str, dict] = field(default_factory=dict)   # tool -> arguments no executed call may include (all of them together)
     answer_matches: str | None = None        # regex the final answer must match (case-insensitive), e.g. a claim id format
@@ -104,6 +105,10 @@ def run_case(make_agent: Callable, case: Case) -> CaseResult:
         n = called.count(tool)
         if n > cap:
             failures.append(f"{tool!r} ran {n} times, over the limit of {cap}")
+    for tool, floor in case.min_tool_calls.items():
+        n = called.count(tool)
+        if n < floor:
+            failures.append(f"{tool!r} ran {n} times, under the minimum of {floor}")
     if case.call_order:
         # each named tool must appear after the previous one, e.g. look up a claim
         # before recommending an adjustment. Greedy subsequence match on unblocked calls.

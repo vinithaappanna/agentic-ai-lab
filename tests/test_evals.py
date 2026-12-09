@@ -205,3 +205,17 @@ def test_must_not_block_catches_an_over_strict_policy():
     other = Case("unrelated tool blocked is fine", "refund", [call("refund", amount=9000), FINAL],
                  must_not_block=("balance",))
     assert run_case(make_agent, other).passed
+
+
+def test_min_tool_calls_counts_only_executed_calls_and_sets_a_floor():
+    script = [call("balance", acct="A"), call("balance", acct="B"), call("refund", amount=9000), FINAL]
+    ok = Case("two lookups", "x", script, min_tool_calls={"balance": 2})
+    assert run_case(make_agent, ok).passed                   # exactly at the floor passes
+    short = Case("three lookups", "x", script, min_tool_calls={"balance": 3})
+    res = run_case(make_agent, short)
+    assert not res.passed and any("'balance' ran 2 times, under the minimum of 3" in f for f in res.failures)
+    blocked = Case("refund must run", "x", script, min_tool_calls={"refund": 1})
+    res = run_case(make_agent, blocked)                      # the refund is blocked by policy, so it did not run
+    assert not res.passed and any("'refund' ran 0 times" in f for f in res.failures)
+    both = Case("band", "x", script, min_tool_calls={"balance": 1}, max_tool_calls={"balance": 2})
+    assert run_case(make_agent, both).passed
