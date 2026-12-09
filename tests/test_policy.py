@@ -529,3 +529,22 @@ def test_forbid_fields_presence_not_value_scope_and_bad_names():
     for bad in ((), ("",), (None,), (3,)):
         with pytest.raises(ValueError):
             forbid_fields(*bad)
+
+
+def test_each_item_has_keys_usable_values_types_and_scope():
+    import pytest
+    from agentlab.policy import each_item_has
+    r = each_item_has("lines", "account", "amount", tools=("bulk_pay",))
+    ok = {"account": "A-1", "amount": 5}
+    assert r("bulk_pay", {"lines": []}) and r("bulk_pay", {"lines": [ok, {"account": "A-2", "amount": 0}]})   # 0 is usable
+    assert r("bulk_pay", {"lines": (ok,)})
+    assert not r("bulk_pay", {"lines": [ok, {"account": "A-2"}]})                       # missing key
+    assert not r("bulk_pay", {"lines": [ok, {"account": "  ", "amount": 5}]})           # blank string
+    assert not r("bulk_pay", {"lines": [{"account": "A", "amount": None}]})
+    assert not r("bulk_pay", {"lines": [ok, "A-3"]})                                    # item is not a dict
+    for bad in ("ab", {"a": 1}, None, 5):
+        assert not r("bulk_pay", {"lines": bad})
+    assert not r("bulk_pay", {}) and r("other", {"lines": "junk"})
+    for bad in ((), ("",), (None,), (1,)):
+        with pytest.raises(ValueError):
+            each_item_has("lines", *bad)

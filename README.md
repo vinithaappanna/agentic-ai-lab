@@ -73,6 +73,8 @@ so a negative "refund" cannot slip through.
 
 `unique_items("ids")` denies calls whose list argument repeats an item (compared with `==`, so `1` and `1.0` match; a string, missing or non-list value is denied). It checks one call, not repeats across calls: use `no_repeat` for that.
 
+`each_item_has("lines", "account", "amount")` denies a list argument if any item is not a dict with every named key set to a usable value (not None, not blank text; `0` and `False` count as usable). An empty list passes, so pair it with a minimum-size check if that matters. It checks presence, not type or range.
+
 `one_of("action", ("review", "escalate"))` allows only listed values for a field (exact match, missing field denied).
 `none_of("action", ("delete",))` is the denylist form: listed values are denied, a missing field passes.
 `max_per_value("claim_id", 2)` caps approved calls per distinct key value (here, two per claim id per run); `no_repeat` is its limit-1 case. Same rules: inside `all_of` / `any_of` / `audited`, counted only when the whole decision allows, exact-match keys.

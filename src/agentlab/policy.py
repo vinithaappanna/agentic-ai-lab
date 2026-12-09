@@ -584,3 +584,31 @@ def forbid_fields(*fields: str, tools: tuple[str, ...] | None = None) -> Rule:
             return True
         return not any(f in args for f in fields)
     return rule
+
+
+def each_item_has(field: str, *keys: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls whose list or tuple `field` holds an item that is not a dict
+    carrying every named key with a usable value (not None, and not an empty
+    or whitespace-only string). For example each_item_has("lines", "account",
+    "amount") for a bulk-payment tool where every line must name an account
+    and an amount. An empty list passes (pair it with a minimum-size check if
+    that matters), and 0 or False count as usable values. The value must be a
+    list or tuple (missing, string, dict or other types are denied). At least
+    one key is required and each must be a non-empty string (ValueError
+    otherwise). Applies to the named tools only (others pass). It checks
+    presence, not type or range: pair it with amount_between or max_amount
+    on a flat field."""
+    if not keys or any(not isinstance(k, str) or not k for k in keys):
+        raise ValueError("give at least one non-empty key")
+
+    def usable(v) -> bool:
+        return v is not None and not (isinstance(v, str) and not v.strip())
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        if not isinstance(v, (list, tuple)):
+            return False
+        return all(isinstance(i, dict) and all(k in i and usable(i[k]) for k in keys) for i in v)
+    return rule
