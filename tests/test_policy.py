@@ -513,3 +513,19 @@ def test_unique_items_duplicates_types_and_scope():
     assert not r("bulk", {}) and r("other", {"ids": ["a", "a"]})
     both = all_of(max_items("ids", 2), unique_items("ids"))
     assert both("t", {"ids": [1, 2]}) and not both("t", {"ids": [1, 1]}) and not both("t", {"ids": [1, 2, 3]})
+
+
+def test_forbid_fields_presence_not_value_scope_and_bad_names():
+    import pytest
+    from agentlab.policy import forbid_fields, require_fields, all_of
+    r = forbid_fields("override", "skip_review", tools=("pay",))
+    assert r("pay", {"amount": 5}) and r("pay", {})
+    for bad_value in (True, False, None, "", 0):
+        assert not r("pay", {"override": bad_value})           # presence alone denies, even a falsy value
+    assert not r("pay", {"amount": 5, "skip_review": 1})
+    assert r("other", {"override": True})                      # scoped to the named tools
+    both = all_of(require_fields("claim_id"), forbid_fields("override"))
+    assert both("t", {"claim_id": "C1"}) and not both("t", {"claim_id": "C1", "override": 0}) and not both("t", {})
+    for bad in ((), ("",), (None,), (3,)):
+        with pytest.raises(ValueError):
+            forbid_fields(*bad)

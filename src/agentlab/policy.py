@@ -565,3 +565,22 @@ def unique_items(field: str, tools: tuple[str, ...] | None = None) -> Rule:
             seen.append(item)
         return True
     return rule
+
+
+def forbid_fields(*fields: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls that carry any of the named arguments at all, whatever the
+    value (None, an empty string, False and 0 included), for example
+    forbid_fields("override", "skip_review") so an agent cannot pass a bypass
+    flag to a payment-review tool. It looks at presence, not value: use
+    none_of to deny particular values and require_fields for the opposite
+    check. At least one field name is required, and each must be a non-empty
+    string (ValueError otherwise). Applies to the named tools only (others
+    pass)."""
+    if not fields or any(not isinstance(f, str) or not f for f in fields):
+        raise ValueError("give at least one non-empty field name")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        return not any(f in args for f in fields)
+    return rule

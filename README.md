@@ -57,6 +57,7 @@ For payment-style tools (refunds, adjustments) use `amount_between`, as the guar
 so a negative "refund" cannot slip through.
 
 `require_fields("claim_id", "reason")` denies calls missing a required argument.
+`forbid_fields("override", "skip_review")` denies any call that carries one of those arguments at all, even with a falsy value like `False` or `None`; it checks presence, so use `none_of` for particular values. It is the opposite of `require_fields`.
 `at_least_one_of("claim_id", "member_id")` is the any-one form: the call needs a usable value for at least one of the fields (blank or whitespace-only strings do not count); it complements `require_fields` for tools that accept either identifier.
 `max_length("note", 200)` caps the length of a text argument (missing or non-string values are denied). It bounds how much text goes through a tool and does not inspect content, so pair it with `forbid_pattern`.
 
