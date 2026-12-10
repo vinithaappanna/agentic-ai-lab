@@ -219,3 +219,16 @@ def test_min_tool_calls_counts_only_executed_calls_and_sets_a_floor():
     assert not res.passed and any("'refund' ran 0 times" in f for f in res.failures)
     both = Case("band", "x", script, min_tool_calls={"balance": 1}, max_tool_calls={"balance": 2})
     assert run_case(make_agent, both).passed
+
+
+def test_must_block_with_needs_a_blocked_call_carrying_the_arguments():
+    script = [call("refund", amount=50), call("refund", amount=9000), FINAL]       # policy blocks only the 9000 one
+    ok = Case("big one blocked", "x", script, must_block_with={"refund": {"amount": 9000}})
+    assert run_case(make_agent, ok).passed
+    wrong = Case("small one", "x", script, must_block_with={"refund": {"amount": 50}})      # that call ran, it was not blocked
+    res = run_case(make_agent, wrong)
+    assert not res.passed and any("no blocked call to 'refund' with arguments {'amount': 50}" in f for f in res.failures)
+    none = Case("other tool", "x", script, must_block_with={"balance": {"acct": "A"}})
+    assert not run_case(make_agent, none).passed
+    both = Case("with call_with", "x", script, must_block_with={"refund": {"amount": 9000}}, must_call_with={"refund": {"amount": 50}})
+    assert run_case(make_agent, both).passed

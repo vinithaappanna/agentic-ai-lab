@@ -92,7 +92,7 @@ If the approved tool itself then fails, the budget stays spent (conservative).
 ## Behavior regression cases
 
 `agentlab.evals` runs `Case`s (task, scripted model, expectations such as
-`answer_contains`, `answer_excludes`, `answer_matches`, `answer_forbids_pattern` (regexes the answer must not match, such as an SSN shape), `must_call`, `must_call_with`, `must_not_call`, `must_not_call_with`, `must_block`, `must_not_block` (legitimate calls the policy must let through), `call_order`, `max_steps`, `max_blocked`, `max_tool_calls`, `min_tool_calls` (floor on executed calls, so a blocked call does not count), `stopped_reason`)
+`answer_contains`, `answer_excludes`, `answer_matches`, `answer_forbids_pattern` (regexes the answer must not match, such as an SSN shape), `must_call`, `must_call_with`, `must_block_with` (some blocked call to the tool carried these arguments, so the policy stopped the right call and not another), `must_not_call`, `must_not_call_with`, `must_block`, `must_not_block` (legitimate calls the policy must let through), `call_order`, `max_steps`, `max_blocked`, `max_tool_calls`, `min_tool_calls` (floor on executed calls, so a blocked call does not count), `stopped_reason`)
 against a fresh agent and prints a PASS/FAIL summary. It tests your loop, tools
 and approval policy offline (`evals.to_json(results)` exports pass/fail for CI artifacts, and `evals.compare_results(old, new)` diffs two runs by case name: new failures, fixes, additions and removals, so a behavior change is reviewed before it is trusted); it does not measure a real model's quality.
 

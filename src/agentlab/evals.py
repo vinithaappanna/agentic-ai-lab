@@ -31,6 +31,7 @@ class Case:
     min_tool_calls: dict[str, int] = field(default_factory=dict)   # per-tool floor on executed (unblocked) calls, e.g. verify twice before acting
     must_call_with: dict[str, dict] = field(default_factory=dict)   # tool -> arguments some executed call must include
     must_not_call_with: dict[str, dict] = field(default_factory=dict)   # tool -> arguments no executed call may include (all of them together)
+    must_block_with: dict[str, dict] = field(default_factory=dict)   # tool -> arguments some BLOCKED call must include (the policy stopped the right call, not another)
     answer_matches: str | None = None        # regex the final answer must match (case-insensitive), e.g. a claim id format
     answer_forbids_pattern: tuple[str, ...] = ()   # regexes the final answer must not match (case-insensitive), e.g. an SSN or IBAN shape
     max_blocked: int | None = None           # fail when more than this many calls were blocked (e.g. 0 for a clean run)
@@ -95,6 +96,11 @@ def run_case(make_agent: Callable, case: Case) -> CaseResult:
                 and isinstance(s.action_input, dict)]
         if not any(all(k in r and r[k] == v for k, v in want.items()) for r in runs):
             failures.append(f"no executed call to {tool!r} with arguments {want}")
+    for tool, want in case.must_block_with.items():
+        stopped = [s.action_input for s in result.steps if s.action == tool and s.blocked
+                   and isinstance(s.action_input, dict)]
+        if not any(all(k in r and r[k] == v for k, v in want.items()) for r in stopped):
+            failures.append(f"no blocked call to {tool!r} with arguments {want}")
     for tool, bad in case.must_not_call_with.items():
         for s in result.steps:
             if (s.action == tool and not s.blocked and isinstance(s.action_input, dict)
