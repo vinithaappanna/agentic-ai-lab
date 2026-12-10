@@ -548,3 +548,25 @@ def test_each_item_has_keys_usable_values_types_and_scope():
     for bad in ((), ("",), (None,), (1,)):
         with pytest.raises(ValueError):
             each_item_has("lines", *bad)
+
+
+def test_items_total_at_most_sum_boundary_bad_items_and_scope():
+    import pytest
+    from agentlab.policy import items_total_at_most
+    r = items_total_at_most("lines", "amount", 100, tools=("bulk_pay",))
+    assert r("bulk_pay", {"lines": []})
+    assert r("bulk_pay", {"lines": [{"amount": 60}, {"amount": 40}]})                  # equal passes
+    assert not r("bulk_pay", {"lines": [{"amount": 60}, {"amount": 40.01}]})
+    assert r("bulk_pay", {"lines": ({"amount": 100.0},)})
+    for bad in ([{"amount": True}], [{"amount": "5"}], [{"amount": float("nan")}], [{"amount": float("inf")}],
+                [{"x": 1}], ["A"], [{"amount": 1}, None]):
+        assert not r("bulk_pay", {"lines": bad})
+    for bad in ("ab", {"amount": 1}, None, 5):
+        assert not r("bulk_pay", {"lines": bad})
+    assert not r("bulk_pay", {})
+    assert r("other", {"lines": "junk"})                                                # out of scope
+    for lim in (-1, float("nan"), float("inf"), True, "5"):
+        with pytest.raises(ValueError):
+            items_total_at_most("lines", "amount", lim)
+    with pytest.raises(ValueError):
+        items_total_at_most("lines", "", 5)

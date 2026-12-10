@@ -75,6 +75,8 @@ so a negative "refund" cannot slip through.
 
 `each_item_has("lines", "account", "amount")` denies a list argument if any item is not a dict with every named key set to a usable value (not None, not blank text; `0` and `False` count as usable). An empty list passes, so pair it with a minimum-size check if that matters. It checks presence, not type or range.
 
+`items_total_at_most("lines", "amount", 5000)` caps the sum of a numeric key across a list argument, so a bulk payment can pass every per-line check and still be denied for its batch total. Equal to the limit passes. Non-list arguments, non-dict items, and missing, boolean, text, NaN or infinite amounts are denied. It looks at one call only; use `cumulative_cap` for a running total.
+
 `one_of("action", ("review", "escalate"))` allows only listed values for a field (exact match, missing field denied).
 `none_of("action", ("delete",))` is the denylist form: listed values are denied, a missing field passes.
 `max_per_value("claim_id", 2)` caps approved calls per distinct key value (here, two per claim id per run); `no_repeat` is its limit-1 case. Same rules: inside `all_of` / `any_of` / `audited`, counted only when the whole decision allows, exact-match keys.

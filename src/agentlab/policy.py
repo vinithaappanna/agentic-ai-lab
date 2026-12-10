@@ -612,3 +612,36 @@ def each_item_has(field: str, *keys: str, tools: tuple[str, ...] | None = None) 
             return False
         return all(isinstance(i, dict) and all(k in i and usable(i[k]) for k in keys) for i in v)
     return rule
+
+
+def items_total_at_most(field: str, key: str, limit: float, tools: tuple[str, ...] | None = None) -> Rule:
+    """Cap the sum of a numeric `key` across the items of list or tuple
+    `field`, for a bulk-payment tool where each line is under the per-line
+    limit but the batch total is not. Denies when the total exceeds `limit`
+    (equal passes), when `field` is not a list or tuple, or when any item is
+    not a dict holding a real number under `key` (bool, strings, NaN and
+    infinity are denied). An empty list totals 0 and passes. `limit` must be
+    a finite number of at least 0 (ValueError otherwise). Applies to the named
+    tools only. It checks one call: it does not add up across calls, use
+    cumulative_cap for that."""
+    import math
+
+    if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or limit < 0:
+        raise ValueError("limit must be a finite number >= 0")
+    if not isinstance(key, str) or not key:
+        raise ValueError("key must be a non-empty string")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        if not isinstance(v, (list, tuple)):
+            return False
+        total = 0.0
+        for i in v:
+            x = i.get(key) if isinstance(i, dict) else None
+            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+                return False
+            total += x
+        return total <= limit
+    return rule
