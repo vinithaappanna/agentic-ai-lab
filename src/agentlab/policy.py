@@ -645,3 +645,29 @@ def items_total_at_most(field: str, key: str, limit: float, tools: tuple[str, ..
             total += x
         return total <= limit
     return rule
+
+
+def each_item_matches(field: str, key: str, pattern: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls whose list or tuple `field` holds an item that is not a dict
+    with a string under `key` matching the regex `pattern` in full
+    (re.fullmatch), e.g. each_item_matches("lines", "account", r"ACC-\\d{6}")
+    for a bulk tool where every line must name a well-formed account. An empty
+    list passes. A non-list value, a non-dict item, or a missing or non-string
+    value is denied, because it cannot be checked. An invalid pattern raises
+    re.error when the rule is built, and an empty key raises ValueError.
+    Applies to the named tools only (others pass). It shows each value is well
+    formed, not that the account exists or belongs to the caller; the batch
+    version of require_format."""
+    import re
+    if not isinstance(key, str) or not key:
+        raise ValueError("key must be a non-empty string")
+    rx = re.compile(pattern)
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        v = args.get(field)
+        if not isinstance(v, (list, tuple)):
+            return False
+        return all(isinstance(i, dict) and isinstance(i.get(key), str) and rx.fullmatch(i[key]) is not None for i in v)
+    return rule

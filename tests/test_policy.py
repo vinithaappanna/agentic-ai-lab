@@ -570,3 +570,25 @@ def test_items_total_at_most_sum_boundary_bad_items_and_scope():
             items_total_at_most("lines", "amount", lim)
     with pytest.raises(ValueError):
         items_total_at_most("lines", "", 5)
+
+
+def test_each_item_matches_full_match_types_scope_and_build_errors():
+    import re
+    import pytest
+    from agentlab.policy import each_item_matches
+    r = each_item_matches("lines", "account", r"ACC-\d{6}", tools=("bulk_pay",))
+    good = {"account": "ACC-123456", "amount": 5}
+    assert r("bulk_pay", {"lines": []}) and r("bulk_pay", {"lines": [good, {"account": "ACC-000001"}]}) and r("bulk_pay", {"lines": (good,)})
+    assert not r("bulk_pay", {"lines": [good, {"account": "ACC-12345"}]})                  # too short
+    assert not r("bulk_pay", {"lines": [{"account": "xACC-123456"}]})                       # full match, not search
+    assert not r("bulk_pay", {"lines": [{"account": "ACC-123456 "}]})
+    assert not r("bulk_pay", {"lines": [good, {"amount": 5}]})                              # missing key
+    assert not r("bulk_pay", {"lines": [{"account": 123456}]})                              # not a string
+    assert not r("bulk_pay", {"lines": [good, "ACC-123456"]})                               # item not a dict
+    for bad in ("ab", {"account": "ACC-123456"}, None, 5):
+        assert not r("bulk_pay", {"lines": bad})
+    assert r("other", {"lines": "junk"})                                                    # out of scope
+    with pytest.raises(re.error):
+        each_item_matches("lines", "account", "(")
+    with pytest.raises(ValueError):
+        each_item_matches("lines", "", "x")
