@@ -8,6 +8,7 @@ data only.
 """
 from __future__ import annotations
 
+import math
 from typing import Callable
 
 Rule = Callable[[str, dict], bool]
@@ -57,6 +58,11 @@ def allow_tools(*names: str) -> Rule:
     """Allow only the named tools."""
     allowed = set(names)
     return lambda name, args: name in allowed
+
+
+def _finite_number(value) -> bool:
+    return ((isinstance(value, int) and not isinstance(value, bool))
+            or (isinstance(value, float) and math.isfinite(value)))
 
 
 def max_amount(field: str, limit: float, tools: tuple[str, ...] | None = None) -> Rule:
@@ -121,19 +127,26 @@ def cumulative_cap(field: str, limit: float, tools: tuple[str, ...] | None = Non
     when the WHOLE decision allows, so placement inside all_of / any_of /
     audited does not matter: a call denied by another rule, an any_of branch
     that loses, or a failure after the cap consumes nothing. Missing,
-    non-numeric, NaN or negative values are denied. Calling the rule directly (or
+    non-numeric, non-finite or negative values are denied. The limit must be
+    finite and nonnegative. Calling the rule directly (or
     through a wrapper that is not all_of / any_of / audited) raises
     UnsupportedComposition rather than risking a wrong spend. Running total:
     `rule.state["spent"]`. Illustrative; nothing here moves money."""
-    state = {"spent": 0.0}
+    if not _finite_number(limit) or limit < 0:
+        raise ValueError("cumulative_cap limit must be a finite nonnegative number")
+    state = {"spent": 0}
 
     def planner(name: str, args: dict):
         if tools is not None and name not in tools:
             return []
         value = args.get(field)
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or value < 0:
-            return None                 # NaN is denied: it would poison the running total and disable the cap
-        if state["spent"] + value > limit:
+        if not _finite_number(value) or value < 0 or value > limit:
+            return None
+        try:
+            after = state["spent"] + value
+        except OverflowError:
+            return None
+        if not _finite_number(after) or after > limit:
             return None
 
         def commit(v=value):

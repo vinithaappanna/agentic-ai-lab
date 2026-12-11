@@ -592,3 +592,29 @@ def test_each_item_matches_full_match_types_scope_and_build_errors():
         each_item_matches("lines", "account", "(")
     with pytest.raises(ValueError):
         each_item_matches("lines", "", "x")
+
+
+def test_cumulative_cap_rejects_nonfinite_config_and_values_without_spending():
+    import pytest
+    from agentlab.policy import cumulative_cap
+
+    cap = cumulative_cap("amount", 100)
+    cumulative = all_of(cap)
+    for value in (float("inf"), float("-inf"), float("nan")):
+        with pytest.raises(ValueError):
+            cumulative_cap("amount", value)
+        assert not cumulative("refund", {"amount": value})
+    assert cap.state["spent"] == 0
+    assert cumulative("refund", {"amount": 100})
+
+
+def test_cumulative_cap_handles_large_integers_without_float_conversion():
+    from agentlab.policy import cumulative_cap
+
+    large = 10 ** 400
+    cap = cumulative_cap("amount", large)
+    rule = all_of(cap)
+    assert rule("refund", {"amount": large - 1})
+    assert not rule("refund", {"amount": 0.5})
+    assert rule("refund", {"amount": 1})
+    assert cap.state["spent"] == large
