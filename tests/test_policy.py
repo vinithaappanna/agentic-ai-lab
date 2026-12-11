@@ -349,7 +349,7 @@ def test_positive_and_negative_infinity_are_checked_separately():
     assert max_amount("a", 100)("t", {"a": neg}) is True          # ceiling-only by design
     assert amount_between("a", 0, 100)("t", {"a": pos}) is False and amount_between("a", 0, 100)("t", {"a": neg}) is False
     assert second_approver_above("a", 50)("t", {"a": pos}) is False   # above threshold, no approver
-    assert second_approver_above("a", 50)("t", {"a": neg}) is True    # at or below threshold passes
+    assert second_approver_above("a", 50)("t", {"a": neg}) is False   # only finite amounts are valid
 
 
 def test_amount_between_requires_finite_bounds():
@@ -618,3 +618,16 @@ def test_cumulative_cap_handles_large_integers_without_float_conversion():
     assert not rule("refund", {"amount": 0.5})
     assert rule("refund", {"amount": 1})
     assert cap.state["spent"] == large
+
+
+def test_second_approver_rejects_nonfinite_thresholds_and_amounts():
+    import pytest
+    from agentlab.policy import second_approver_above
+
+    rule = second_approver_above("amount", 50, tools=("adjust",))
+    for value in (float("nan"), float("inf"), float("-inf"), True):
+        with pytest.raises(ValueError):
+            second_approver_above("amount", value)
+        assert not rule("adjust", {"amount": value, "approved_by": "a", "second_approver": "b"})
+    assert rule("adjust", {"amount": 50})
+    assert rule("other", {})

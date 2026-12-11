@@ -381,14 +381,17 @@ def second_approver_above(field: str, threshold: float, approver_field: str = "s
     `threshold` passes; above it, `approver_field` must be a non-empty string
     that differs (trimmed, case-folded) from `by_field`, e.g. a claim
     adjustment over 1000 needs a second person besides the first approver.
-    A missing or non-numeric amount (bool included) is denied, and a missing
+    The threshold must be finite. A missing or non-finite amount is denied, and a missing
     first approver above the threshold is denied. Applies to the named tools
     only (others pass). Illustrative control, not compliance logic."""
+    if not _finite_number(threshold):
+        raise ValueError("second_approver_above threshold must be a finite number")
+
     def rule(name: str, args: dict) -> bool:
         if tools is not None and name not in tools:
             return True
         amount = args.get(field)
-        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount != amount:
+        if not _finite_number(amount):
             return False
         if amount <= threshold:
             return True
