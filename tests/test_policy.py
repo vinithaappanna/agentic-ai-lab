@@ -631,3 +631,17 @@ def test_second_approver_rejects_nonfinite_thresholds_and_amounts():
         assert not rule("adjust", {"amount": value, "approved_by": "a", "second_approver": "b"})
     assert rule("adjust", {"amount": 50})
     assert rule("other", {})
+
+
+def test_items_total_preserves_integer_precision_and_rejects_overflow():
+    from agentlab.policy import items_total_at_most
+
+    limit = 10 ** 30
+    rule = items_total_at_most("lines", "amount", limit)
+    assert rule("pay", {"lines": [{"amount": limit - 1}, {"amount": 1}]})
+    assert not rule("pay", {"lines": [{"amount": limit}, {"amount": 1}]})
+    huge = 10 ** 400
+    rule = items_total_at_most("lines", "amount", huge)
+    assert rule("pay", {"lines": [{"amount": huge}]})
+    assert not rule("pay", {"lines": [{"amount": huge}, {"amount": 1.5}]})
+    assert not rule("pay", {"lines": [{"amount": 1e308}, {"amount": 1e308}]})

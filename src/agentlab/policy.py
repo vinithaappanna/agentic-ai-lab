@@ -640,9 +640,7 @@ def items_total_at_most(field: str, key: str, limit: float, tools: tuple[str, ..
     a finite number of at least 0 (ValueError otherwise). Applies to the named
     tools only. It checks one call: it does not add up across calls, use
     cumulative_cap for that."""
-    import math
-
-    if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or limit < 0:
+    if not _finite_number(limit) or limit < 0:
         raise ValueError("limit must be a finite number >= 0")
     if not isinstance(key, str) or not key:
         raise ValueError("key must be a non-empty string")
@@ -653,12 +651,17 @@ def items_total_at_most(field: str, key: str, limit: float, tools: tuple[str, ..
         v = args.get(field)
         if not isinstance(v, (list, tuple)):
             return False
-        total = 0.0
+        total = 0
         for i in v:
             x = i.get(key) if isinstance(i, dict) else None
-            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+            if not _finite_number(x):
                 return False
-            total += x
+            try:
+                total += x
+            except OverflowError:
+                return False
+            if not _finite_number(total):
+                return False
         return total <= limit
     return rule
 
