@@ -173,3 +173,14 @@ def test_diff_audit_summaries_identical_and_empty():
                    "stopped_reason": {"old": None, "new": None}}
     s = {"steps": 2, "actions": {"a": 2}}
     assert diff_audit_summaries(s, s)["actions_changed"] == {}
+
+
+def test_audit_summary_does_not_infer_blocked_from_non_boolean_values():
+    from agentlab.trace import audit_summary
+
+    rows = ['{"type":"step","action":"lookup","blocked":"false"}',
+            '{"type":"step","action":"lookup","blocked":0}',
+            '{"type":"step","action":"lookup","blocked":false}']
+    result = audit_summary("\n".join(rows))
+    assert result["malformed_lines"] == 2 and result["blocked"] == 0
+    assert result["steps"] == 1 and result["actions"] == {"lookup": 1}

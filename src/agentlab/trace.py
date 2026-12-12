@@ -86,7 +86,7 @@ def audit_summary(jsonl_text: str) -> dict:
     steps, how many the approval gate blocked, how many returned an error
     observation (same rule as stats: not blocked, observation starts with
     'error'), which actions ran, were blocked or errored, and how the run stopped. Malformed lines (bad JSON, or JSON that is not an
-    object) are counted, not fatal; a non-string action is filed under "(invalid)", so one bad line does not hide the rest of the audit trail."""
+    object, or a step with a non-boolean blocked flag) are counted, not fatal; a non-string action is filed under "(invalid)", so one bad line does not hide the rest of the audit trail."""
     steps = blocked = errors = bad = 0
     error_actions: dict[str, int] = {}
     actions: dict[str, int] = {}
@@ -104,12 +104,16 @@ def audit_summary(jsonl_text: str) -> dict:
             bad += 1
             continue
         if row.get("type") == "step":
+            is_blocked = row.get("blocked", False)
+            if not isinstance(is_blocked, bool):
+                bad += 1
+                continue
             steps += 1
             name = row.get("action") or "(none)"
             if not isinstance(name, str):    # a dict, list or number cannot be an action name
                 name = "(invalid)"
             actions[name] = actions.get(name, 0) + 1
-            if row.get("blocked"):
+            if is_blocked:
                 blocked += 1
                 blocked_actions[name] = blocked_actions.get(name, 0) + 1
             elif str(row.get("observation") or "").startswith("error"):
