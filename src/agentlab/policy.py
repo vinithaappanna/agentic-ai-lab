@@ -79,9 +79,18 @@ def max_amount(field: str, limit: float, tools: tuple[str, ...] | None = None) -
 
 
 def require_text(field: str, needle: str) -> Rule:
-    """Allow calls whose string `field` contains `needle` (case-insensitive),
-    e.g. a flag reason must cite a policy breach."""
-    return lambda name, args: needle.lower() in str(args.get(field, "")).lower()
+    """Require literal text in a string argument, ignoring case.
+
+    This checks wording, not whether the reason is accurate or sufficient.
+    """
+    if not isinstance(needle, str) or not needle.strip():
+        raise ValueError("needle must be non-blank text")
+    target = needle.casefold()
+
+    def rule(name: str, args: dict) -> bool:
+        value = args.get(field)
+        return isinstance(value, str) and target in value.casefold()
+    return rule
 
 
 def all_of(*rules: Rule) -> Rule:

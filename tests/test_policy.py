@@ -659,3 +659,15 @@ def test_amount_between_keeps_large_integer_bounds_and_rejects_boolean_bounds():
     for bounds in ((False, 2), (0, True)):
         with pytest.raises(ValueError):
             amount_between("units", *bounds)
+
+
+def test_require_text_checks_actual_string_and_rejects_blank_configuration():
+    import pytest
+
+    rule = require_text("reason", "contract rate")
+    assert rule("flag", {"reason": "Review CONTRACT RATE"})
+    for value in (["contract rate"], {"contract rate": True}, None):
+        assert not rule("flag", {"reason": value})
+    for needle in ("", "  ", None):
+        with pytest.raises(ValueError):
+            require_text("reason", needle)
