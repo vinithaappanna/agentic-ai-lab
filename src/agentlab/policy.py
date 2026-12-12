@@ -341,8 +341,7 @@ def amount_between(field: str, low: float, high: float, tools: tuple[str, ...] |
     missing field. Applies to the named tools only (others pass). Both bounds must be finite (a ValueError
     otherwise), so +inf and -inf are always denied. Illustrative
     guardrail."""
-    import math
-    if not (math.isfinite(low) and math.isfinite(high)):
+    if not (_finite_number(low) and _finite_number(high)):
         raise ValueError("low and high must be finite numbers")     # an infinite bound would make the range one-sided
     if low > high:
         raise ValueError("low must not exceed high")
@@ -351,7 +350,7 @@ def amount_between(field: str, low: float, high: float, tools: tuple[str, ...] |
         if tools is not None and name not in tools:
             return True
         v = args.get(field)
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v:
+        if not _finite_number(v):
             return False
         return (v > low if low_exclusive else v >= low) and v <= high
     return rule

@@ -645,3 +645,17 @@ def test_items_total_preserves_integer_precision_and_rejects_overflow():
     assert rule("pay", {"lines": [{"amount": huge}]})
     assert not rule("pay", {"lines": [{"amount": huge}, {"amount": 1.5}]})
     assert not rule("pay", {"lines": [{"amount": 1e308}, {"amount": 1e308}]})
+
+
+def test_amount_between_keeps_large_integer_bounds_and_rejects_boolean_bounds():
+    import pytest
+    from agentlab.policy import amount_between
+
+    low = 10 ** 400
+    rule = amount_between("units", low, low + 1)
+    assert rule("test", {"units": low}) and rule("test", {"units": low + 1})
+    assert not rule("test", {"units": low + 2})
+    assert not rule("test", {"units": float("inf")})
+    for bounds in ((False, 2), (0, True)):
+        with pytest.raises(ValueError):
+            amount_between("units", *bounds)
