@@ -204,3 +204,11 @@ def test_audit_summary_flags_missing_and_unknown_record_types():
     assert result["malformed_lines"] == 2 and result["steps"] == 1
     assert result["stopped_reason"] == "final"
     assert review_flags(result) == ["2 malformed trace line(s)"]
+
+
+def test_audit_summary_does_not_count_structured_observations_as_success():
+    from agentlab.trace import audit_summary
+    result = audit_summary('{"type":"step","action":"lookup","observation":{"status":"error"}}\n'
+                           '{"type":"step","action":"lookup","observation":"error: unavailable"}\n'
+                           '{"type":"step","action":"lookup","observation":null}')
+    assert result["malformed_lines"] == 1 and result["steps"] == 2 and result["errors"] == 1
