@@ -195,3 +195,12 @@ def test_review_flags_reject_invalid_rate_thresholds():
             with pytest.raises(ValueError, match=name):
                 review_flags({}, **{name: value})
     assert review_flags({"steps": 2, "errors": 1}, max_error_rate=0) == ["error rate 1/2 exceeds 0%"]
+
+
+def test_audit_summary_flags_missing_and_unknown_record_types():
+    from agentlab.trace import audit_summary, review_flags
+    result = audit_summary('{}\n{"type":"stepp"}\n{"type":"step","action":"lookup","blocked":false}\n'
+                           '{"type":"summary","stopped_reason":"final"}')
+    assert result["malformed_lines"] == 2 and result["steps"] == 1
+    assert result["stopped_reason"] == "final"
+    assert review_flags(result) == ["2 malformed trace line(s)"]
