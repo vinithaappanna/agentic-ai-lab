@@ -184,3 +184,14 @@ def test_audit_summary_does_not_infer_blocked_from_non_boolean_values():
     result = audit_summary("\n".join(rows))
     assert result["malformed_lines"] == 2 and result["blocked"] == 0
     assert result["steps"] == 1 and result["actions"] == {"lookup": 1}
+
+
+def test_review_flags_reject_invalid_rate_thresholds():
+    import pytest
+    from agentlab.trace import review_flags
+
+    for name in ("max_blocked_rate", "max_error_rate"):
+        for value in (float("nan"), float("inf"), -0.1, 1.1, True, "0.5"):
+            with pytest.raises(ValueError, match=name):
+                review_flags({}, **{name: value})
+    assert review_flags({"steps": 2, "errors": 1}, max_error_rate=0) == ["error rate 1/2 exceeds 0%"]

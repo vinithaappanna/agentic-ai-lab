@@ -155,6 +155,9 @@ def review_flags(summary: dict, max_blocked_rate: float = 0.2, max_error_rate: f
     lines, and any run that stopped for a reason other than "final" or
     "unknown" (merged summaries only, via stopped_reasons). Thresholds are
     illustrative starting points, not policy. No steps gives no rate flags."""
+    for name, value in (("max_blocked_rate", max_blocked_rate), ("max_error_rate", max_error_rate)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+            raise ValueError(f"{name} must be a number from 0 to 1")
     flags: list[str] = []
     steps = summary.get("steps", 0)
     if steps:
