@@ -94,6 +94,7 @@ def audit_summary(jsonl_text: str) -> dict:
     actions: dict[str, int] = {}
     blocked_actions: dict[str, int] = {}
     stopped = None
+    declared = None
     for line in jsonl_text.splitlines():
         if not line.strip():
             continue
@@ -123,10 +124,19 @@ def audit_summary(jsonl_text: str) -> dict:
                 errors += 1
                 error_actions[name] = error_actions.get(name, 0) + 1
         elif row.get("type") == "summary":
+            if declared is not None:
+                bad += 1
+                continue
+            declared = row
             reason = row.get("stopped_reason")
             stopped = reason if isinstance(reason, str) else None
         else:
             bad += 1
+    if declared is not None:
+        for key, actual in (("step_count", steps), ("blocked_count", blocked)):
+            if key in declared and (type(declared[key]) is not int or declared[key] != actual):
+                bad += 1  # count the mismatched summary line once
+                break
     return {"steps": steps, "blocked": blocked, "actions": dict(sorted(actions.items())),
             "blocked_actions": dict(sorted(blocked_actions.items())),
             "errors": errors, "error_actions": dict(sorted(error_actions.items())),

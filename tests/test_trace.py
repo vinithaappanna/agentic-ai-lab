@@ -212,3 +212,10 @@ def test_audit_summary_does_not_count_structured_observations_as_success():
                            '{"type":"step","action":"lookup","observation":"error: unavailable"}\n'
                            '{"type":"step","action":"lookup","observation":null}')
     assert result["malformed_lines"] == 1 and result["steps"] == 2 and result["errors"] == 1
+
+
+def test_audit_flags_declared_counts_that_do_not_match_records():
+    from agentlab.trace import audit_summary
+    result = audit_summary('{"type":"step","blocked":true}\n'
+                           '{"type":"summary","step_count":2,"blocked_count":false}')
+    assert (result["steps"], result["blocked"], result["malformed_lines"]) == (1, 1, 1)
