@@ -199,7 +199,8 @@ def diff_audit_summaries(old: dict, new: dict) -> dict:
     """Compare two audit_summary results (for example the same task before and
     after a policy change): the change in steps, blocked and errors, plus
     per-action call counts that changed (new minus old, zero changes omitted)
-    and the actions whose blocked counts changed. Missing keys count as zero.
+    and actions whose blocked or error counts changed. The malformed-line delta
+    helps reviewers spot changes in trace quality. Missing keys count as zero.
     Shows what a policy or prompt change did to behavior; it does not say
     whether the change was right. Inputs are not modified."""
     def delta(k: str) -> dict:
@@ -209,5 +210,7 @@ def diff_audit_summaries(old: dict, new: dict) -> dict:
     return {"steps": new.get("steps", 0) - old.get("steps", 0),
             "blocked": new.get("blocked", 0) - old.get("blocked", 0),
             "errors": new.get("errors", 0) - old.get("errors", 0),
+            "malformed_lines": new.get("malformed_lines", 0) - old.get("malformed_lines", 0),
             "actions_changed": delta("actions"), "blocked_actions_changed": delta("blocked_actions"),
+            "error_actions_changed": delta("error_actions"),
             "stopped_reason": {"old": old.get("stopped_reason"), "new": new.get("stopped_reason")}}

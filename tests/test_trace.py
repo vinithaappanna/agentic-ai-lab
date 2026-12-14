@@ -169,7 +169,8 @@ def test_diff_audit_summaries_deltas_and_missing_keys():
 def test_diff_audit_summaries_identical_and_empty():
     from agentlab.trace import diff_audit_summaries
     out = diff_audit_summaries({}, {})
-    assert out == {"steps": 0, "blocked": 0, "errors": 0, "actions_changed": {}, "blocked_actions_changed": {},
+    assert out == {"steps": 0, "blocked": 0, "errors": 0, "malformed_lines": 0,
+                   "actions_changed": {}, "blocked_actions_changed": {}, "error_actions_changed": {},
                    "stopped_reason": {"old": None, "new": None}}
     s = {"steps": 2, "actions": {"a": 2}}
     assert diff_audit_summaries(s, s)["actions_changed"] == {}
@@ -228,3 +229,13 @@ def test_audit_excludes_steps_after_final_summary():
                            '{"type":"step","action":"review","blocked":true}')
     assert result["actions"] == {"lookup": 1}
     assert result["blocked"] == 0 and result["malformed_lines"] == 1
+
+
+def test_audit_diff_reports_errors_moving_between_actions_and_trace_quality():
+    from agentlab.trace import diff_audit_summaries
+    old = {"errors": 2, "error_actions": {"lookup": 2}, "malformed_lines": 1}
+    new = {"errors": 2, "error_actions": {"review": 2}, "malformed_lines": 3}
+    delta = diff_audit_summaries(old, new)
+    assert delta["errors"] == 0
+    assert delta["error_actions_changed"] == {"lookup": -2, "review": 2}
+    assert delta["malformed_lines"] == 2
