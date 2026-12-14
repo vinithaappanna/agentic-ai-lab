@@ -219,3 +219,12 @@ def test_audit_flags_declared_counts_that_do_not_match_records():
     result = audit_summary('{"type":"step","blocked":true}\n'
                            '{"type":"summary","step_count":2,"blocked_count":false}')
     assert (result["steps"], result["blocked"], result["malformed_lines"]) == (1, 1, 1)
+
+
+def test_audit_excludes_steps_after_final_summary():
+    from agentlab.trace import audit_summary
+    result = audit_summary('{"type":"step","action":"lookup","blocked":false}\n'
+                           '{"type":"summary","step_count":1,"blocked_count":0,"stopped_reason":"final"}\n'
+                           '{"type":"step","action":"review","blocked":true}')
+    assert result["actions"] == {"lookup": 1}
+    assert result["blocked"] == 0 and result["malformed_lines"] == 1
