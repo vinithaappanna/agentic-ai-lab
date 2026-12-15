@@ -131,7 +131,7 @@ def test_review_flags_clean_run_and_thresholds_and_merged():
     assert review_flags({"steps": 10, "blocked": 2, "errors": 1, "stopped_reason": "final"}) == []   # at, not above, limits
     assert review_flags({"steps": 0}) == []
     merged = {"steps": 20, "blocked": 0, "errors": 0, "stopped_reasons": {"final": 3, "loop_detected": 2, "unknown": 1}}
-    assert review_flags(merged) == ["2 run(s) stopped for 'loop_detected'"]
+    assert review_flags(merged) == ["1 run(s) have no known stop reason", "2 run(s) stopped for 'loop_detected'"]
     assert review_flags({"steps": 10, "blocked": 3}, max_blocked_rate=0.5) == []
 
 
@@ -248,3 +248,10 @@ def test_audit_diff_compares_rates_when_trace_sizes_differ():
                                   {"steps": 20, "errors": 2, "blocked": 1})
     assert result["errors"] == 0 and result["blocked"] == 0
     assert result["error_rate_change_pp"] == -10.0 and result["blocked_rate_change_pp"] == -5.0
+
+
+def test_review_flags_treat_unknown_stop_as_distinct_from_clean_stop():
+    from agentlab.trace import audit_summary, review_flags
+    step = '{"type":"step","action":"lookup"}'
+    assert review_flags(audit_summary(step)) == ["1 run(s) have no known stop reason"]
+    assert review_flags(audit_summary(step + '\n{"type":"summary","stopped_reason":"final"}')) == []

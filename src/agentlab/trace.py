@@ -170,8 +170,9 @@ def review_flags(summary: dict, max_blocked_rate: float = 0.2, max_error_rate: f
     """Plain-language flags for a reviewer, from an audit_summary or
     merge_audit_summaries result. Flags a blocked-step rate above
     `max_blocked_rate`, an error rate above `max_error_rate`, malformed trace
-    lines, and any run that stopped for a reason other than "final" or
-    "unknown" (merged summaries only, via stopped_reasons). Thresholds are
+    lines, and stop reasons other than "final". A merged run with no known
+    stop reason is flagged separately, as is a nonempty trace with no valid
+    stop reason. Thresholds are
     illustrative starting points, not policy. No steps gives no rate flags."""
     for name, value in (("max_blocked_rate", max_blocked_rate), ("max_error_rate", max_error_rate)):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
@@ -189,8 +190,13 @@ def review_flags(summary: dict, max_blocked_rate: float = 0.2, max_error_rate: f
     reasons = dict(summary.get("stopped_reasons") or {})
     if summary.get("stopped_reason"):
         reasons[summary["stopped_reason"]] = reasons.get(summary["stopped_reason"], 0) + 1
+    unknown = reasons.get("unknown", 0)
+    if steps and "stopped_reason" in summary and not summary["stopped_reason"]:
+        unknown += 1
+    if unknown:
+        flags.append(f"{unknown} run(s) have no known stop reason")
     for reason, n in sorted(reasons.items()):
-        if reason not in ("final", "unknown"):
+        if n and reason not in ("final", "unknown"):
             flags.append(f"{n} run(s) stopped for '{reason}'")
     return flags
 
