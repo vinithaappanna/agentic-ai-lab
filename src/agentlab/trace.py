@@ -207,10 +207,17 @@ def diff_audit_summaries(old: dict, new: dict) -> dict:
         a, b = old.get(k) or {}, new.get(k) or {}
         d = {n: b.get(n, 0) - a.get(n, 0) for n in sorted(set(a) | set(b))}
         return {n: v for n, v in d.items() if v}
+    def rate_change(key):
+        if not old.get("steps") or not new.get("steps"):
+            return None
+        return round(100 * (new.get(key, 0) / new["steps"] - old.get(key, 0) / old["steps"]), 4)
+
     return {"steps": new.get("steps", 0) - old.get("steps", 0),
             "blocked": new.get("blocked", 0) - old.get("blocked", 0),
             "errors": new.get("errors", 0) - old.get("errors", 0),
             "malformed_lines": new.get("malformed_lines", 0) - old.get("malformed_lines", 0),
             "actions_changed": delta("actions"), "blocked_actions_changed": delta("blocked_actions"),
             "error_actions_changed": delta("error_actions"),
+            "blocked_rate_change_pp": rate_change("blocked"),
+            "error_rate_change_pp": rate_change("errors"),
             "stopped_reason": {"old": old.get("stopped_reason"), "new": new.get("stopped_reason")}}

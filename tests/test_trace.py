@@ -171,6 +171,7 @@ def test_diff_audit_summaries_identical_and_empty():
     out = diff_audit_summaries({}, {})
     assert out == {"steps": 0, "blocked": 0, "errors": 0, "malformed_lines": 0,
                    "actions_changed": {}, "blocked_actions_changed": {}, "error_actions_changed": {},
+                   "blocked_rate_change_pp": None, "error_rate_change_pp": None,
                    "stopped_reason": {"old": None, "new": None}}
     s = {"steps": 2, "actions": {"a": 2}}
     assert diff_audit_summaries(s, s)["actions_changed"] == {}
@@ -239,3 +240,11 @@ def test_audit_diff_reports_errors_moving_between_actions_and_trace_quality():
     assert delta["errors"] == 0
     assert delta["error_actions_changed"] == {"lookup": -2, "review": 2}
     assert delta["malformed_lines"] == 2
+
+
+def test_audit_diff_compares_rates_when_trace_sizes_differ():
+    from agentlab.trace import diff_audit_summaries
+    result = diff_audit_summaries({"steps": 10, "errors": 2, "blocked": 1},
+                                  {"steps": 20, "errors": 2, "blocked": 1})
+    assert result["errors"] == 0 and result["blocked"] == 0
+    assert result["error_rate_change_pp"] == -10.0 and result["blocked_rate_change_pp"] == -5.0
