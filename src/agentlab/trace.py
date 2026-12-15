@@ -87,7 +87,8 @@ def audit_summary(jsonl_text: str) -> dict:
     observation (same rule as stats: not blocked, observation starts with
     'error'), which actions ran, were blocked or errored, and how the run stopped. Malformed lines (bad JSON, or JSON that is not an
     object, a step with a non-boolean blocked flag or non-text observation other than null,
-    an unknown record type, or a step following the final summary)
+    a present step index that is not its zero-based position, an unknown record
+    type, or a step following the final summary)
     are counted, not fatal; a non-string action is filed under "(invalid)", so one bad line does not hide the rest of the audit trail."""
     steps = blocked = errors = bad = 0
     error_actions: dict[str, int] = {}
@@ -95,6 +96,7 @@ def audit_summary(jsonl_text: str) -> dict:
     blocked_actions: dict[str, int] = {}
     stopped = None
     declared = None
+    step_position = 0
     for line in jsonl_text.splitlines():
         if not line.strip():
             continue
@@ -108,6 +110,13 @@ def audit_summary(jsonl_text: str) -> dict:
             continue
         if row.get("type") == "step":
             if declared is not None:
+                bad += 1
+                continue
+            expected_index = step_position
+            step_position += 1
+            # Older saved traces can omit the index. For an indexed trace,
+            # compare with the position of the step record, not accepted steps.
+            if "index" in row and (type(row["index"]) is not int or row["index"] != expected_index):
                 bad += 1
                 continue
             is_blocked = row.get("blocked", False)

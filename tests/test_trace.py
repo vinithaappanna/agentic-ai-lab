@@ -255,3 +255,18 @@ def test_review_flags_treat_unknown_stop_as_distinct_from_clean_stop():
     step = '{"type":"step","action":"lookup"}'
     assert review_flags(audit_summary(step)) == ["1 run(s) have no known stop reason"]
     assert review_flags(audit_summary(step + '\n{"type":"summary","stopped_reason":"final"}')) == []
+
+
+def test_audit_flags_incorrect_step_indexes_without_hiding_later_valid_steps():
+    import json
+    from agentlab.trace import audit_summary
+
+    rows = [{'type': 'step', 'index': 0, 'action': 'first'},
+            {'type': 'step', 'index': 0, 'action': 'duplicate'},
+            {'type': 'step', 'index': '2', 'action': 'text_index'},
+            {'type': 'step', 'index': False, 'action': 'bool_index'},
+            {'type': 'step', 'index': 4, 'action': 'later'},
+            {'type': 'summary', 'stopped_reason': 'final', 'step_count': 5}]
+    out = audit_summary('\n'.join(json.dumps(row) for row in rows))
+    assert out['steps'] == 2 and out['actions'] == {'first': 1, 'later': 1}
+    assert out['malformed_lines'] == 4  # three step indexes and the unreconciled summary
