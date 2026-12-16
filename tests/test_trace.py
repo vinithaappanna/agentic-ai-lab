@@ -270,3 +270,22 @@ def test_audit_flags_incorrect_step_indexes_without_hiding_later_valid_steps():
     out = audit_summary('\n'.join(json.dumps(row) for row in rows))
     assert out['steps'] == 2 and out['actions'] == {'first': 1, 'later': 1}
     assert out['malformed_lines'] == 4  # three step indexes and the unreconciled summary
+
+
+def test_trace_keeps_previous_export_when_replacement_fails(tmp_path, monkeypatch):
+    from pathlib import Path
+    import pytest
+    from agentlab.trace import audit_summary
+
+    path = tmp_path / 'trace.jsonl'
+    path.write_text('prior trace\n')
+
+    def fail(self, target):
+        assert target == path
+        assert audit_summary(self.read_text())['malformed_lines'] == 0
+        raise OSError('replacement failed')
+
+    monkeypatch.setattr(Path, 'replace', fail)
+    with pytest.raises(OSError, match='replacement failed'):
+        write_jsonl(run_with_one_blocked_step(), path, redact=True)
+    assert path.read_text() == 'prior trace\n' and list(tmp_path.iterdir()) == [path]

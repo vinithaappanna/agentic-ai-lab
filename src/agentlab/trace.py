@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from .agent import AgentResult
 from .redact import redact_value
@@ -52,10 +53,20 @@ def to_jsonl(result: AgentResult, redact: bool = False) -> str:
 
 
 def write_jsonl(result: AgentResult, path, redact: bool = False) -> Path:
-    """Write the trace to `path`; returns the path."""
+    """Replace `path` only after writing and closing a complete JSONL trace."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(to_jsonl(result, redact), encoding="utf-8")
+    payload = to_jsonl(result, redact)
+    temp = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", delete=False,
+                                dir=path.parent, prefix=f".{path.name}-") as fh:
+            temp = Path(fh.name)
+            fh.write(payload)
+        temp.replace(path)
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
     return path
 
 
