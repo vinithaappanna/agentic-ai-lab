@@ -25,7 +25,7 @@ HEALTH_PATTERNS = {
     # Provider NPI: 10 digits, only when labeled, so bare 10-digit numbers are left alone.
     "NPI": r"\bNPI[ :#-]*\d{10}\b",
     # Synthetic claim id shape used by the healthcare-data project (CLM-00007-000001).
-    "CLAIM_ID": r"\bCLM-\d{5}-\d{6}\b",
+    "CLAIM_ID": r"\bCLM-\d{5}-(?:B\d{2,}-)?\d{6}\b",
 }
 
 

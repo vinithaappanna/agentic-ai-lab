@@ -15,10 +15,11 @@ from .agent import AgentResult
 from .redact import redact_value
 
 
-def to_dict(result: AgentResult, redact: bool = False) -> dict:
+def to_dict(result: AgentResult, redact: bool = False, *, extra: dict[str, str] | None = None) -> dict:
     """A run as a plain dict: JSON-safe, ready to serialize or assert on.
 
-    redact=True masks SSNs, emails and phone numbers in every text field.
+    redact=True masks common identifiers in every text field. Supplying extra
+    patterns turns on redaction and adds those patterns to the defaults.
     """
     payload = {
         "answer": result.answer,
@@ -34,29 +35,34 @@ def to_dict(result: AgentResult, redact: bool = False) -> dict:
             for step in result.steps
         ],
     }
-    return redact_value(payload) if redact else payload
+    if redact or extra is not None:
+        # Schema keys are not user content. Nested action input keys still are.
+        payload["answer"] = redact_value(payload["answer"], extra)
+        payload["steps"] = [{key: redact_value(value, extra) for key, value in step.items()}
+                            for step in payload["steps"]]
+    return payload
 
 
-def to_jsonl(result: AgentResult, redact: bool = False) -> str:
+def to_jsonl(result: AgentResult, redact: bool = False, *, extra: dict[str, str] | None = None) -> str:
     """One JSON object per step, then a summary line."""
+    payload = to_dict(result, redact, extra=extra)
     lines = [json.dumps({"type": "step", "index": i, **step})
-             for i, step in enumerate(to_dict(result, redact)["steps"])]
-    answer = redact_value(result.answer) if redact else result.answer
+             for i, step in enumerate(payload["steps"])]
     lines.append(json.dumps({
         "type": "summary",
-        "answer": answer,
-        "stopped_reason": result.stopped_reason,
+        "answer": payload["answer"],
+        "stopped_reason": payload["stopped_reason"],
         "step_count": len(result.steps),
         "blocked_count": sum(1 for s in result.steps if s.blocked),
     }))
     return "\n".join(lines) + "\n"
 
 
-def write_jsonl(result: AgentResult, path, redact: bool = False) -> Path:
+def write_jsonl(result: AgentResult, path, redact: bool = False, *, extra: dict[str, str] | None = None) -> Path:
     """Replace `path` only after writing and closing a complete JSONL trace."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = to_jsonl(result, redact)
+    payload = to_jsonl(result, redact, extra=extra)
     temp = None
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", delete=False,

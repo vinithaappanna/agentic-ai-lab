@@ -289,3 +289,25 @@ def test_trace_keeps_previous_export_when_replacement_fails(tmp_path, monkeypatc
     with pytest.raises(OSError, match='replacement failed'):
         write_jsonl(run_with_one_blocked_step(), path, redact=True)
     assert path.read_text() == 'prior trace\n' and list(tmp_path.iterdir()) == [path]
+
+
+def test_health_trace_redaction_covers_batch_claim_ids_in_steps_and_summary(tmp_path):
+    from agentlab.agent import AgentResult, Step
+    from agentlab.redact import HEALTH_PATTERNS
+
+    claim = 'CLM-61216-B02-000001'
+    result = AgentResult(f'Synthetic claim {claim}', [Step('review', 'lookup', {'id': claim}, claim)], 'final')
+    assert claim in to_jsonl(result, redact=True)  # health patterns stay opt-in
+    text = write_jsonl(result, tmp_path / 'trace.jsonl', extra=HEALTH_PATTERNS).read_text()
+    assert claim not in text and text.count('[CLAIM_ID]') == 3
+    assert json.loads(text.splitlines()[-1])['stopped_reason'] == 'final'
+
+
+def test_custom_redaction_does_not_rename_trace_schema_keys():
+    from agentlab.trace import audit_summary
+
+    # A caller's pattern can match words that happen to be schema keys, too.
+    text = to_jsonl(run_with_one_blocked_step(), extra={'MATCH': r'\b(steps|answer|blocked|action)\b'})
+    out = audit_summary(text)
+    assert (out['steps'], out['blocked'], out['malformed_lines']) == (2, 1, 0)
+    assert '[MATCH]' in json.loads(text.splitlines()[-1])['answer']
