@@ -159,3 +159,11 @@ def test_redacted_keys_that_collide_are_kept_not_overwritten():
 def test_untouched_keys_and_non_string_keys_are_preserved():
     from agentlab.redact import redact_value
     assert redact_value({"name": "ok", 3: "123-45-6789", ("t",): "x"}) == {"name": "ok", 3: "[SSN]", ("t",): "x"}
+
+
+def test_redacted_keys_do_not_drop_literal_marker_keys_in_either_order():
+    rows = [('one@example.test', 'first'), ('[EMAIL]', 'literal'), ('[EMAIL]#2', 'preexisting'), ('two@example.test', 'second')]
+    for pairs in (rows, list(reversed(rows))):
+        out = redact_value(dict(pairs))
+        assert len(out) == 4 and sorted(out.values()) == sorted(v for _, v in pairs)
+        assert all('@' not in key for key in out)

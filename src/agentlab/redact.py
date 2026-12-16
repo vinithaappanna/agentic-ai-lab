@@ -97,7 +97,7 @@ def redact_value(value, extra: dict[str, str] | None = None):
         out: dict = {}
         for k, v in value.items():
             key = redact_value(k, extra)
-            if key in out and key is not k and isinstance(key, str):
+            if isinstance(key, str) and key in out:
                 n = 2
                 while f"{key}#{n}" in out:
                     n += 1
