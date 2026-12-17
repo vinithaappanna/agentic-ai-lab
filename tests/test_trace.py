@@ -335,3 +335,17 @@ def test_audit_action_labels_distinguish_invalid_from_missing():
     assert out["steps"] == 10 and out["malformed_lines"] == 0
     assert out["actions"] == {"(invalid)": 6, "(none)": 3, "review": 1}
     assert out["blocked_actions"] == {"(invalid)": 6, "(none)": 2, "review": 1}
+
+
+def test_live_stats_and_saved_trace_agree_on_action_buckets():
+    from agentlab.agent import AgentResult, Step
+    from agentlab.trace import audit_summary, stats
+
+    result = AgentResult(None, [Step("", " review ", {}, "error: invalid action"),
+                                Step("", "review", {}, "ok"),
+                                Step("", "", {}, "error: no action")])
+    live = stats(result)
+    saved = audit_summary(to_jsonl(result))
+    assert live["errors"] == saved["errors"] == 2
+    assert {k: sum(v.values()) for k, v in live["per_tool"].items()} == saved["actions"]
+    assert saved["actions"] == {"(invalid)": 1, "(none)": 1, "review": 1}

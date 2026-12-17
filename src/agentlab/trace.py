@@ -76,6 +76,14 @@ def write_jsonl(result: AgentResult, path, redact: bool = False, *, extra: dict[
     return path
 
 
+def _action_bucket(action: object) -> str:
+    if action is None or action == "":
+        return "(none)"
+    if not isinstance(action, str) or not action.strip() or action != action.strip():
+        return "(invalid)"
+    return action
+
+
 def stats(result: AgentResult) -> dict:
     """Per-run usage summary for dashboards and alerts.
 
@@ -86,7 +94,7 @@ def stats(result: AgentResult) -> dict:
     """
     per_tool: dict[str, dict[str, int]] = {}
     for step in result.steps:
-        row = per_tool.setdefault(step.action or "(none)", {"ok": 0, "errors": 0, "blocked": 0})
+        row = per_tool.setdefault(_action_bucket(step.action), {"ok": 0, "errors": 0, "blocked": 0})
         if step.blocked:
             row["blocked"] += 1
         elif step.observation.startswith("error"):
@@ -144,11 +152,7 @@ def audit_summary(jsonl_text: str) -> dict:
                 bad += 1
                 continue
             steps += 1
-            name = row.get("action")
-            if name is None or name == "":
-                name = "(none)"
-            elif not isinstance(name, str) or not name.strip() or name != name.strip():
-                name = "(invalid)"
+            name = _action_bucket(row.get("action"))
             actions[name] = actions.get(name, 0) + 1
             if is_blocked:
                 blocked += 1
