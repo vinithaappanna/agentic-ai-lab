@@ -106,7 +106,9 @@ def audit_summary(jsonl_text: str) -> dict:
     object, a step with a non-boolean blocked flag or non-text observation other than null,
     a present step index that is not its zero-based position, an unknown record
     type, or a step following the final summary)
-    are counted, not fatal; a non-string action is filed under "(invalid)", so one bad line does not hide the rest of the audit trail."""
+    are counted, not fatal; an invalid action label is filed under "(invalid)"
+    without discarding the otherwise readable step. A missing, null, or empty
+    action remains "(none)"."""
     steps = blocked = errors = bad = 0
     error_actions: dict[str, int] = {}
     actions: dict[str, int] = {}
@@ -142,8 +144,10 @@ def audit_summary(jsonl_text: str) -> dict:
                 bad += 1
                 continue
             steps += 1
-            name = row.get("action") or "(none)"
-            if not isinstance(name, str):    # a dict, list or number cannot be an action name
+            name = row.get("action")
+            if name is None or name == "":
+                name = "(none)"
+            elif not isinstance(name, str) or not name.strip() or name != name.strip():
                 name = "(invalid)"
             actions[name] = actions.get(name, 0) + 1
             if is_blocked:

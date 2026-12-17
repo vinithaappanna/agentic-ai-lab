@@ -322,3 +322,16 @@ def test_whitespace_in_summary_stop_reason_is_not_treated_as_a_valid_reason():
         summary = audit_summary(text)
         assert summary['stopped_reason'] is None
         assert review_flags(summary) == ['1 run(s) have no known stop reason']
+
+
+def test_audit_action_labels_distinguish_invalid_from_missing():
+    import json
+    from agentlab.trace import audit_summary
+
+    rows = [{"type": "step", "action": action, "blocked": True}
+            for action in (False, 0, {}, [], " ", " review ", None, "", "review")]
+    rows.append({"type": "step"})
+    out = audit_summary("\n".join(map(json.dumps, rows)))
+    assert out["steps"] == 10 and out["malformed_lines"] == 0
+    assert out["actions"] == {"(invalid)": 6, "(none)": 3, "review": 1}
+    assert out["blocked_actions"] == {"(invalid)": 6, "(none)": 2, "review": 1}
