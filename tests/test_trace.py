@@ -311,3 +311,14 @@ def test_custom_redaction_does_not_rename_trace_schema_keys():
     out = audit_summary(text)
     assert (out['steps'], out['blocked'], out['malformed_lines']) == (2, 1, 0)
     assert '[MATCH]' in json.loads(text.splitlines()[-1])['answer']
+
+
+def test_whitespace_in_summary_stop_reason_is_not_treated_as_a_valid_reason():
+    from agentlab.trace import audit_summary, review_flags
+
+    for reason in ('  ', ' final '):
+        text = '\n'.join((json.dumps({'type': 'step', 'action': 'lookup'}),
+                          json.dumps({'type': 'summary', 'stopped_reason': reason})))
+        summary = audit_summary(text)
+        assert summary['stopped_reason'] is None
+        assert review_flags(summary) == ['1 run(s) have no known stop reason']

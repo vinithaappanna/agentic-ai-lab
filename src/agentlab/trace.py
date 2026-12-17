@@ -158,7 +158,7 @@ def audit_summary(jsonl_text: str) -> dict:
                 continue
             declared = row
             reason = row.get("stopped_reason")
-            stopped = reason if isinstance(reason, str) else None
+            stopped = reason if isinstance(reason, str) and reason.strip() and reason == reason.strip() else None
         else:
             bad += 1
     if declared is not None:
