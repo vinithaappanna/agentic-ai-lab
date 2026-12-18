@@ -370,3 +370,15 @@ def test_review_flags_call_out_invalid_action_labels_without_calling_them_missin
     assert single["malformed_lines"] == 0
     assert review_flags(single) == ["1 step(s) have an invalid action label"]
     assert review_flags(merge_audit_summaries([single, single])) == ["2 step(s) have an invalid action label"]
+
+
+def test_review_runs_exposes_high_rates_hidden_by_a_long_clean_run():
+    from agentlab.trace import audit_summary, review_runs
+
+    clean = audit_summary('\n'.join(['{"type":"step","action":"look_up_claim","observation":"ok"}'] * 40 +
+                                    ['{"type":"summary","stopped_reason":"final"}']))
+    short = audit_summary('{"type":"step","action":"look_up_claim","observation":"error: unavailable"}\n'
+                          '{"type":"summary","stopped_reason":"final"}')
+    assert review_runs([clean, short, clean]) == {
+        "aggregate_flags": [], "flagged_runs": [{"run": 2, "flags": ["error rate 1/1 exceeds 10%"]}]}
+    assert review_runs([clean, short], max_error_rate=1) == {"aggregate_flags": [], "flagged_runs": []}
