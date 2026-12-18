@@ -349,3 +349,12 @@ def test_live_stats_and_saved_trace_agree_on_action_buckets():
     assert live["errors"] == saved["errors"] == 2
     assert {k: sum(v.values()) for k, v in live["per_tool"].items()} == saved["actions"]
     assert saved["actions"] == {"(invalid)": 1, "(none)": 1, "review": 1}
+
+
+def test_review_flags_display_the_actual_fractional_policy_thresholds():
+    from agentlab.trace import review_flags
+
+    row = {"steps": 1000, "blocked": 206, "errors": 105, "stopped_reason": "final"}
+    assert review_flags(row, max_blocked_rate=.2055, max_error_rate=.1045) == [
+        "blocked rate 206/1000 exceeds 20.55%", "error rate 105/1000 exceeds 10.45%"]
+    assert review_flags(row, max_blocked_rate=.206, max_error_rate=.105) == []

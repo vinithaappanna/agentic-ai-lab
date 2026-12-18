@@ -8,6 +8,7 @@ exactly what the agent did and what a human approved or denied.
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -211,14 +212,17 @@ def review_flags(summary: dict, max_blocked_rate: float = 0.2, max_error_rate: f
     for name, value in (("max_blocked_rate", max_blocked_rate), ("max_error_rate", max_error_rate)):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
             raise ValueError(f"{name} must be a number from 0 to 1")
+    def percent(value):
+        return format((Decimal(str(value)) * 100).normalize(), "f") + "%"
+
     flags: list[str] = []
     steps = summary.get("steps", 0)
     if steps:
         blocked, errors = summary.get("blocked", 0), summary.get("errors", 0)
         if blocked / steps > max_blocked_rate:
-            flags.append(f"blocked rate {blocked}/{steps} exceeds {max_blocked_rate:.0%}")
+            flags.append(f"blocked rate {blocked}/{steps} exceeds {percent(max_blocked_rate)}")
         if errors / steps > max_error_rate:
-            flags.append(f"error rate {errors}/{steps} exceeds {max_error_rate:.0%}")
+            flags.append(f"error rate {errors}/{steps} exceeds {percent(max_error_rate)}")
     if summary.get("malformed_lines", 0):
         flags.append(f"{summary['malformed_lines']} malformed trace line(s)")
     reasons = dict(summary.get("stopped_reasons") or {})
