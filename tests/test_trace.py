@@ -358,3 +358,15 @@ def test_review_flags_display_the_actual_fractional_policy_thresholds():
     assert review_flags(row, max_blocked_rate=.2055, max_error_rate=.1045) == [
         "blocked rate 206/1000 exceeds 20.55%", "error rate 105/1000 exceeds 10.45%"]
     assert review_flags(row, max_blocked_rate=.206, max_error_rate=.105) == []
+
+
+def test_review_flags_call_out_invalid_action_labels_without_calling_them_missing():
+    from agentlab.trace import audit_summary, merge_audit_summaries, review_flags
+
+    trace = '\n'.join([json.dumps({"type": "step", "action": False}),
+                       json.dumps({"type": "step", "action": ""}),
+                       json.dumps({"type": "summary", "stopped_reason": "final"})])
+    single = audit_summary(trace)
+    assert single["malformed_lines"] == 0
+    assert review_flags(single) == ["1 step(s) have an invalid action label"]
+    assert review_flags(merge_audit_summaries([single, single])) == ["2 step(s) have an invalid action label"]
