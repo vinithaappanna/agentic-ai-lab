@@ -382,3 +382,15 @@ def test_review_runs_exposes_high_rates_hidden_by_a_long_clean_run():
     assert review_runs([clean, short, clean]) == {
         "aggregate_flags": [], "flagged_runs": [{"run": 2, "flags": ["error rate 1/1 exceeds 10%"]}]}
     assert review_runs([clean, short], max_error_rate=1) == {"aggregate_flags": [], "flagged_runs": []}
+
+
+def test_review_runs_identifies_empty_or_unreadable_trace_without_flagging_clean_zero_step_run():
+    from agentlab.trace import audit_summary, review_runs
+
+    clean = audit_summary('{"type":"summary","stopped_reason":"final"}')
+    flags = review_runs([clean, audit_summary(''), audit_summary('partial record')])
+    assert flags == {
+        "aggregate_flags": ["1 malformed trace line(s)", "2 run(s) have no known stop reason"],
+        "flagged_runs": [{"run": 2, "flags": ["1 run(s) have no known stop reason"]},
+                         {"run": 3, "flags": ["1 malformed trace line(s)", "1 run(s) have no known stop reason"]}],
+    }

@@ -247,13 +247,16 @@ def review_runs(summaries: list[dict], *, max_blocked_rate: float = 0.2,
     """Return aggregate flags and one-based positions of separately flagged runs.
 
     A high error rate in a short run can be hidden by a long clean run when
-    pooled. Preserve both views; neither changes the underlying trace or policy.
+    pooled. A listed run without a known stop is flagged even if no steps
+    were readable. Neither view changes the underlying trace or policy.
     """
     thresholds = {"max_blocked_rate": max_blocked_rate, "max_error_rate": max_error_rate}
     aggregate = review_flags(merge_audit_summaries(summaries), **thresholds)
     flagged_runs = []
     for i, summary in enumerate(summaries, start=1):
         flags = review_flags(summary, **thresholds)
+        if not summary.get("steps") and not summary.get("stopped_reason"):
+            flags.append("1 run(s) have no known stop reason")
         if flags:
             flagged_runs.append({"run": i, "flags": flags})
     return {"aggregate_flags": aggregate, "flagged_runs": flagged_runs}
