@@ -263,11 +263,13 @@ def review_runs(summaries: list[dict], *, max_blocked_rate: float = 0.2,
 
 
 def diff_audit_summaries(old: dict, new: dict) -> dict:
-    """Compare two audit_summary results (for example the same task before and
+    """Compare two audits or two merged audit summaries (before and
     after a policy change): the change in steps, blocked and errors, plus
     per-action call counts that changed (new minus old, zero changes omitted)
     and actions whose blocked or error counts changed. The malformed-line delta
-    helps reviewers spot changes in trace quality. Missing keys count as zero.
+    helps reviewers spot changes in trace quality. Missing counts are zero.
+    Comparing merged summaries also reports the run count delta and how
+    many more or fewer runs stopped for each reason.
     Shows what a policy or prompt change did to behavior; it does not say
     whether the change was right. Inputs are not modified."""
     def delta(k: str) -> dict:
@@ -279,7 +281,7 @@ def diff_audit_summaries(old: dict, new: dict) -> dict:
             return None
         return round(100 * (new.get(key, 0) / new["steps"] - old.get(key, 0) / old["steps"]), 4)
 
-    return {"steps": new.get("steps", 0) - old.get("steps", 0),
+    out = {"steps": new.get("steps", 0) - old.get("steps", 0),
             "blocked": new.get("blocked", 0) - old.get("blocked", 0),
             "errors": new.get("errors", 0) - old.get("errors", 0),
             "malformed_lines": new.get("malformed_lines", 0) - old.get("malformed_lines", 0),
@@ -288,3 +290,7 @@ def diff_audit_summaries(old: dict, new: dict) -> dict:
             "blocked_rate_change_pp": rate_change("blocked"),
             "error_rate_change_pp": rate_change("errors"),
             "stopped_reason": {"old": old.get("stopped_reason"), "new": new.get("stopped_reason")}}
+    if "stopped_reasons" in old and "stopped_reasons" in new:
+        out["runs"] = new.get("runs", 0) - old.get("runs", 0)
+        out["stop_reasons_changed"] = delta("stopped_reasons")
+    return out

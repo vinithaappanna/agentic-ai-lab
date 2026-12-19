@@ -394,3 +394,16 @@ def test_review_runs_identifies_empty_or_unreadable_trace_without_flagging_clean
         "flagged_runs": [{"run": 2, "flags": ["1 run(s) have no known stop reason"]},
                          {"run": 3, "flags": ["1 malformed trace line(s)", "1 run(s) have no known stop reason"]}],
     }
+
+
+def test_diff_merged_summaries_surfaces_stop_changes_even_with_identical_step_counts():
+    from agentlab.trace import audit_summary, diff_audit_summaries, merge_audit_summaries
+
+    def saved(reason):
+        return audit_summary(json.dumps({'type': 'summary', 'stopped_reason': reason}))
+    old = merge_audit_summaries([saved('final'), saved('max_steps')])
+    new = merge_audit_summaries([saved('final'), saved('final'), saved(None)])
+    diff = diff_audit_summaries(old, new)
+    assert diff['steps'] == 0 and diff['runs'] == 1
+    assert diff['stop_reasons_changed'] == {'final': 1, 'max_steps': -1, 'unknown': 1}
+    assert diff_audit_summaries(old, old)['stop_reasons_changed'] == {}
