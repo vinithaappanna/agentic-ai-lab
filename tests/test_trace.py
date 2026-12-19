@@ -407,3 +407,16 @@ def test_diff_merged_summaries_surfaces_stop_changes_even_with_identical_step_co
     assert diff['steps'] == 0 and diff['runs'] == 1
     assert diff['stop_reasons_changed'] == {'final': 1, 'max_steps': -1, 'unknown': 1}
     assert diff_audit_summaries(old, old)['stop_reasons_changed'] == {}
+
+
+def test_literal_tool_names_cannot_impersonate_missing_or_invalid_action_buckets():
+    from agentlab.agent import AgentResult, Step
+    from agentlab.trace import audit_summary, review_flags, stats
+
+    names = ['', ' padded', '(none)', '(invalid)', 'tool:(none)', 'look_up_claim']
+    result = AgentResult('done', [Step('', name, {}, 'ok') for name in names], 'final')
+    saved = audit_summary(to_jsonl(result))
+    assert set(saved['actions']) == {'(none)', '(invalid)', 'tool:(none)', 'tool:(invalid)', 'tool:tool:(none)', 'look_up_claim'}
+    assert all(n == 1 for n in saved['actions'].values())
+    assert set(stats(result)['per_tool']) == set(saved['actions'])
+    assert review_flags(saved) == ['1 step(s) have an invalid action label']

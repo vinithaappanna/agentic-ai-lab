@@ -82,6 +82,9 @@ def _action_bucket(action: object) -> str:
         return "(none)"
     if not isinstance(action, str) or not action.strip() or action != action.strip():
         return "(invalid)"
+    # Escape literal action names that would otherwise collide with audit buckets.
+    if action in ("(none)", "(invalid)") or action.startswith("tool:"):
+        return "tool:" + action
     return action
 
 
@@ -117,7 +120,8 @@ def audit_summary(jsonl_text: str) -> dict:
     type, or a step following the final summary)
     are counted, not fatal; an invalid action label is filed under "(invalid)"
     without discarding the otherwise readable step. A missing, null, or empty
-    action remains "(none)"."""
+    action remains "(none)". Literal names that collide with these bucket
+    names or begin with "tool:" get a reversible "tool:" prefix."""
     steps = blocked = errors = bad = 0
     error_actions: dict[str, int] = {}
     actions: dict[str, int] = {}
