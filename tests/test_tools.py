@@ -89,3 +89,17 @@ def test_nonfinite_numbers_are_rejected_before_invoking_the_synthetic_tool():
     assert seen == []
     registry.call('estimate', {'amount': 25.75})
     assert seen == [25.75]
+
+
+def test_tool_refuses_nontext_argument_names_without_using_call_budget():
+    from agentlab.tools import ToolRegistry
+    registry = ToolRegistry()
+
+    @registry.register('look up a synthetic claim', {'claim': 'string'}, max_calls=1)
+    def lookup(claim):
+        return f'found {claim}'
+
+    assert registry.call('lookup', {'claim': 'S-1', 1: 'unexpected', 'also': 'unexpected'}) == (
+        'error: action_input argument names must be strings')
+    assert registry.call('lookup', {'claim': 'S-1'}) == 'found S-1'
+    assert 'budget' in registry.call('lookup', {'claim': 'S-2'})

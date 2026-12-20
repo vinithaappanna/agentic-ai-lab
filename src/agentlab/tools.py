@@ -87,6 +87,8 @@ class ToolRegistry:
             return f"error: unknown tool {name!r}"
         if not isinstance(arguments, dict):
             return "error: action_input must be an object"
+        if any(not isinstance(key, str) for key in arguments):
+            return "error: action_input argument names must be strings"
         expected = set(tool.parameters)
         got = set(arguments)
         missing = expected - got
