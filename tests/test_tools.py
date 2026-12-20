@@ -72,3 +72,20 @@ def test_declared_types_are_enforced_before_the_tool_runs():
     assert reg.call("pay", {**good, "amount": float("nan")}).startswith("error: bad argument types")
     assert type_errors({"a": "weird"}, {"a": 1}) == []                       # unknown type names are not checked
     assert reg.call("pay", {"amount": 1}).startswith("error: missing arguments")   # missing still reported first
+
+
+def test_nonfinite_numbers_are_rejected_before_invoking_the_synthetic_tool():
+    from agentlab.tools import ToolRegistry
+    registry = ToolRegistry()
+    seen = []
+
+    @registry.register('record a synthetic estimate', {'amount': 'number'})
+    def estimate(amount):
+        seen.append(amount)
+        return amount
+
+    for amount in (float('inf'), -float('inf'), float('nan')):
+        assert 'amount must be number' in registry.call('estimate', {'amount': amount})
+    assert seen == []
+    registry.call('estimate', {'amount': 25.75})
+    assert seen == [25.75]

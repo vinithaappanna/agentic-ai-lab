@@ -1,13 +1,14 @@
 """Tool definitions and a registry with argument validation."""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Callable
 
 
 _TYPE_CHECKS = {
     "string": lambda v: isinstance(v, str),
-    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v,
+    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and (not isinstance(v, float) or math.isfinite(v)),
     "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
     "boolean": lambda v: isinstance(v, bool),
 }
@@ -15,7 +16,7 @@ _TYPE_CHECKS = {
 
 def type_errors(parameters: dict, arguments: dict) -> list[str]:
     """Declared parameter types that the given arguments violate. Known type
-    names are string, number (int or float, never bool or NaN), integer and
+    names are string, number (int or finite float, never bool), integer and
     boolean; any other declared name is not checked. Sorted by parameter."""
     bad = []
     for key in sorted(parameters):
