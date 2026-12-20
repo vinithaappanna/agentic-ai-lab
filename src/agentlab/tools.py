@@ -50,6 +50,9 @@ class ToolRegistry:
         should sign off on (flagging a claim, issuing a refund). Sensitive
         tools only run when the Agent's approver allows the call.
         """
+        if max_calls is not None and (type(max_calls) is not int or max_calls < 0):
+            raise ValueError("max_calls must be a non-negative integer or None")
+
         def wrap(func: Callable) -> Callable:
             tool_name = name or func.__name__
             if tool_name in self._tools:

@@ -103,3 +103,12 @@ def test_tool_refuses_nontext_argument_names_without_using_call_budget():
         'error: action_input argument names must be strings')
     assert registry.call('lookup', {'claim': 'S-1'}) == 'found S-1'
     assert 'budget' in registry.call('lookup', {'claim': 'S-2'})
+
+
+@pytest.mark.parametrize('invalid', [-1, 1.5, '2', True, float('inf')])
+def test_registry_rejects_invalid_tool_budgets_and_honors_zero(invalid):
+    registry = ToolRegistry()
+    with pytest.raises(ValueError, match='max_calls'):
+        registry.register('synthetic claim lookup', max_calls=invalid)
+    tool = registry.register('disabled synthetic claim lookup', name='lookup', max_calls=0)(lambda: 'must not run')
+    assert callable(tool) and 'budget of 0' in registry.call('lookup', {})
