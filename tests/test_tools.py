@@ -112,3 +112,19 @@ def test_registry_rejects_invalid_tool_budgets_and_honors_zero(invalid):
         registry.register('synthetic claim lookup', max_calls=invalid)
     tool = registry.register('disabled synthetic claim lookup', name='lookup', max_calls=0)(lambda: 'must not run')
     assert callable(tool) and 'budget of 0' in registry.call('lookup', {})
+
+
+def test_tool_registration_rejects_unsupported_schemas_and_copies_valid_ones():
+    import pytest
+
+    registry = ToolRegistry()
+    for schema in ([], {'amount': 'nubmer'}, {3: 'number'}, {'bad name': 'string'}, {'x': []}):
+        with pytest.raises(ValueError):
+            registry.register('synthetic estimate', schema)
+    schema = {'amount': 'number'}
+    registry.register('synthetic estimate', schema, name='estimate')(lambda amount: amount)
+    schema['amount'] = 'any'
+    with pytest.raises(TypeError):
+        registry.get('estimate').parameters['amount'] = 'any'
+    assert 'amount must be number' in registry.call('estimate', {'amount': '10'})
+    assert registry.call('estimate', {'amount': 10}) == '10'

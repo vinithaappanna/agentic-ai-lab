@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Callable
+from types import MappingProxyType
+from typing import Callable, Mapping
 
 
 _TYPE_CHECKS = {
@@ -14,7 +15,7 @@ _TYPE_CHECKS = {
 }
 
 
-def type_errors(parameters: dict, arguments: dict) -> list[str]:
+def type_errors(parameters: Mapping[str, str], arguments: dict) -> list[str]:
     """Declared parameter types that the given arguments violate. Known type
     names are string, number (int or finite float, never bool), integer and
     boolean; any other declared name is not checked. Sorted by parameter."""
@@ -30,7 +31,7 @@ def type_errors(parameters: dict, arguments: dict) -> list[str]:
 class Tool:
     name: str
     description: str
-    parameters: dict  # {param_name: "type-name"}; all listed params are required
+    parameters: Mapping[str, str]  # {param_name: "type-name"}; all listed params are required
     func: Callable
     sensitive: bool = False  # True = side-effecting action a human should approve
     max_calls: int | None = None  # per-run budget; None = unlimited
@@ -53,11 +54,21 @@ class ToolRegistry:
         if max_calls is not None and (type(max_calls) is not int or max_calls < 0):
             raise ValueError("max_calls must be a non-negative integer or None")
 
+        if parameters is not None and not isinstance(parameters, dict):
+            raise ValueError("parameters must be a dictionary or None")
+        schema = dict(parameters) if parameters is not None else {}
+        for key, kind in schema.items():
+            if not isinstance(key, str) or not key.isidentifier():
+                raise ValueError("parameter names must be valid identifiers")
+            if not isinstance(kind, str) or (kind not in _TYPE_CHECKS and kind != "any"):
+                raise ValueError("parameter types must be string, number, integer, boolean, or any")
+        schema_view = MappingProxyType(schema)
+
         def wrap(func: Callable) -> Callable:
             tool_name = name or func.__name__
             if tool_name in self._tools:
                 raise ValueError(f"tool {tool_name!r} is already registered")
-            self._tools[tool_name] = Tool(tool_name, description, parameters or {},
+            self._tools[tool_name] = Tool(tool_name, description, schema_view,
                                           func, sensitive=sensitive, max_calls=max_calls)
             return func
         return wrap
