@@ -111,3 +111,10 @@ def test_non_string_action_is_not_coerced_to_a_registered_name():
     result = Agent(llm, registry).run('Look up a synthetic record')
     assert len(result.steps) == len(calls) == 1
     assert 'action must be a non-empty string' in llm.calls[1][-1]['content']
+
+
+def test_extract_json_keeps_literal_braces_and_escaped_quotes_in_model_text():
+    import json
+
+    reply = {'final': 'Synthetic note with } and an escaped quote: "'}
+    assert extract_json('Result: ' + json.dumps(reply) + ' Done.') == reply

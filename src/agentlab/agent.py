@@ -52,21 +52,14 @@ class AgentResult:
 
 def extract_json(text: str) -> dict | None:
     """Pull the first JSON object out of a model reply, tolerating prose around it."""
+    decoder = json.JSONDecoder()
     start = text.find("{")
     while start != -1:
-        depth = 0
-        for i in range(start, len(text)):
-            if text[i] == "{":
-                depth += 1
-            elif text[i] == "}":
-                depth -= 1
-                if depth == 0:
-                    try:
-                        parsed = json.loads(text[start:i + 1])
-                    except json.JSONDecodeError:
-                        break
-                    return parsed if isinstance(parsed, dict) else None
-        start = text.find("{", start + 1)
+        try:
+            parsed, _ = decoder.raw_decode(text, start)
+            return parsed if isinstance(parsed, dict) else None
+        except json.JSONDecodeError:
+            start = text.find("{", start + 1)
     return None
 
 
