@@ -127,7 +127,11 @@ class Agent:
             if "final" in parsed:
                 return AgentResult(answer=str(parsed["final"]), steps=steps,
                                    stopped_reason="final")
-            action = str(parsed.get("action", ""))
+            action = parsed.get("action")
+            if not isinstance(action, str) or not action.strip():
+                messages.append({"role": "user", "content":
+                    "observation: action must be a non-empty string naming a tool"})
+                continue
             action_input = parsed.get("action_input", {})
             tool = self.tools.get(action)
             blocked = False

@@ -101,3 +101,13 @@ def test_max_observation_chars_truncates_what_the_model_sees_but_not_the_step():
     assert Agent(short_llm, reg, max_observation_chars=100).run("go").answer == "ok"     # at the cap: unchanged
     with pytest.raises(ValueError):
         Agent(MockLLM([]), reg, max_observation_chars=5)
+
+
+def test_non_string_action_is_not_coerced_to_a_registered_name():
+    registry = ToolRegistry()
+    calls = []
+    registry.register('Synthetic lookup', name='7')(lambda: calls.append(True))
+    llm = MockLLM(['{"action":7}', '{"action":"7"}', '{"final":"done"}'])
+    result = Agent(llm, registry).run('Look up a synthetic record')
+    assert len(result.steps) == len(calls) == 1
+    assert 'action must be a non-empty string' in llm.calls[1][-1]['content']
