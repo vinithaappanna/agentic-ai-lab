@@ -117,6 +117,10 @@ class Agent:
                 messages.append({"role": "user", "content":
                     "observation: your reply was not valid JSON; respond with one JSON object"})
                 continue
+            if "final" in parsed and ("action" in parsed or "action_input" in parsed):
+                messages.append({"role": "user", "content":
+                    "observation: choose either a final answer or a tool action, not both"})
+                continue
             if "final" in parsed:
                 answer = parsed["final"]
                 if not isinstance(answer, str) or not answer.strip():

@@ -126,3 +126,11 @@ def test_agent_retries_non_string_and_blank_final_answers():
     assert result.answer == 'Synthetic lookup complete.' and not result.steps
     assert 'final must be a non-empty string' in llm.calls[1][-1]['content']
     assert 'final must be a non-empty string' in llm.calls[2][-1]['content']
+
+
+def test_agent_retries_a_reply_that_mixes_final_and_tool_action():
+    llm = MockLLM(['{"final":"premature", "action":"add", "action_input":{"a":1,"b":2}}',
+                   '{"final":"done"}'])
+    result = Agent(llm, make_registry()).run('Synthetic calculation')
+    assert result.answer == 'done' and result.steps == []
+    assert 'choose either a final answer or a tool action' in llm.calls[1][-1]['content']
