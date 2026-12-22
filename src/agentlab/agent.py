@@ -118,7 +118,12 @@ class Agent:
                     "observation: your reply was not valid JSON; respond with one JSON object"})
                 continue
             if "final" in parsed:
-                return AgentResult(answer=str(parsed["final"]), steps=steps,
+                answer = parsed["final"]
+                if not isinstance(answer, str) or not answer.strip():
+                    messages.append({"role": "user", "content":
+                        "observation: final must be a non-empty string"})
+                    continue
+                return AgentResult(answer=answer, steps=steps,
                                    stopped_reason="final")
             action = parsed.get("action")
             if not isinstance(action, str) or not action.strip():

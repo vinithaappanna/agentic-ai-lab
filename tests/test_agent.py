@@ -118,3 +118,11 @@ def test_extract_json_keeps_literal_braces_and_escaped_quotes_in_model_text():
 
     reply = {'final': 'Synthetic note with } and an escaped quote: "'}
     assert extract_json('Result: ' + json.dumps(reply) + ' Done.') == reply
+
+
+def test_agent_retries_non_string_and_blank_final_answers():
+    llm = MockLLM(['{"final":null}', '{"final":"  "}', '{"final":"Synthetic lookup complete."}'])
+    result = Agent(llm, make_registry()).run('Check a synthetic record')
+    assert result.answer == 'Synthetic lookup complete.' and not result.steps
+    assert 'final must be a non-empty string' in llm.calls[1][-1]['content']
+    assert 'final must be a non-empty string' in llm.calls[2][-1]['content']
