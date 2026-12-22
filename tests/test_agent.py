@@ -134,3 +134,13 @@ def test_agent_retries_a_reply_that_mixes_final_and_tool_action():
     result = Agent(llm, make_registry()).run('Synthetic calculation')
     assert result.answer == 'done' and result.steps == []
     assert 'choose either a final answer or a tool action' in llm.calls[1][-1]['content']
+
+
+def test_non_object_arguments_are_rejected_before_approval():
+    registry = ToolRegistry()
+    calls = []
+    registry.register('Synthetic lookup', name='lookup', sensitive=True)(lambda: calls.append('tool'))
+    llm = MockLLM(['{"action":"lookup","action_input":[]}', '{"final":"done"}'])
+    result = Agent(llm, registry, approver=lambda *_: calls.append('approval') or True).run('Synthetic lookup')
+    assert result.steps == [] and calls == []
+    assert 'action_input must be a JSON object' in llm.calls[1][-1]['content']

@@ -135,6 +135,10 @@ class Agent:
                     "observation: action must be a non-empty string naming a tool"})
                 continue
             action_input = parsed.get("action_input", {})
+            if not isinstance(action_input, dict):
+                messages.append({"role": "user", "content":
+                    "observation: action_input must be a JSON object"})
+                continue
             tool = self.tools.get(action)
             blocked = False
             if tool is not None and tool.sensitive and not self._approved(action, action_input):
@@ -148,7 +152,7 @@ class Agent:
             steps.append(Step(
                 thought=str(parsed.get("thought", "")),
                 action=action,
-                action_input=action_input if isinstance(action_input, dict) else {},
+                action_input=action_input,
                 observation=observation,
                 blocked=blocked,
             ))
