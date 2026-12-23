@@ -671,3 +671,13 @@ def test_require_text_checks_actual_string_and_rejects_blank_configuration():
     for needle in ("", "  ", None):
         with pytest.raises(ValueError):
             require_text("reason", needle)
+
+
+def test_cumulative_cap_allows_cents_that_add_exactly_to_the_limit():
+    from agentlab.policy import all_of, cumulative_cap
+
+    cap = cumulative_cap("amount", 0.3)
+    rule = all_of(cap)
+    assert rule("pay", {"amount": 0.1}) and rule("pay", {"amount": 0.2})
+    assert cap.state["spent"] == 0.3
+    assert not rule("pay", {"amount": 0.01})

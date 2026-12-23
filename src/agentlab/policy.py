@@ -9,6 +9,7 @@ data only.
 from __future__ import annotations
 
 import math
+from decimal import Decimal, localcontext
 from typing import Callable
 
 Rule = Callable[[str, dict], bool]
@@ -129,6 +130,16 @@ def audited(rule: Rule, log: list) -> Rule:
     return _with_plan(planner)(lambda name, args: _run_plan(planner, name, args))
 
 
+def _money_add(a, b):
+    """Add as decimals of the printed values: binary floats make 0.1 + 0.2
+    exceed a 0.3 cap. Integer-only totals stay integers."""
+    if isinstance(a, int) and isinstance(b, int):
+        return a + b
+    with localcontext() as ctx:
+        ctx.prec = 700
+        return float(Decimal(str(a)) + Decimal(str(b)))
+
+
 def cumulative_cap(field: str, limit: float, tools: tuple[str, ...] | None = None) -> Rule:
     """Stateful rule: allow a call only while the running total of numeric
     `field` across approved calls stays within `limit` (a per-run budget on
@@ -152,14 +163,14 @@ def cumulative_cap(field: str, limit: float, tools: tuple[str, ...] | None = Non
         if not _finite_number(value) or value < 0 or value > limit:
             return None
         try:
-            after = state["spent"] + value
+            after = _money_add(state["spent"], value)
         except OverflowError:
             return None
         if not _finite_number(after) or after > limit:
             return None
 
         def commit(v=value):
-            state["spent"] += v
+            state["spent"] = _money_add(state["spent"], v)
         return [commit]
 
     def rule(name: str, args: dict) -> bool:
