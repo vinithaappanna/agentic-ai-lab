@@ -167,3 +167,10 @@ def test_redacted_keys_do_not_drop_literal_marker_keys_in_either_order():
         out = redact_value(dict(pairs))
         assert len(out) == 4 and sorted(out.values()) == sorted(v for _, v in pairs)
         assert all('@' not in key for key in out)
+
+
+def test_health_patterns_mask_labeled_iso_birth_dates_only():
+    from agentlab.redact import HEALTH_PATTERNS, redact_text
+
+    out = redact_text("DOB: 1980-02-03; date of birth 1975-12-31; service date 2026-03-14", extra=HEALTH_PATTERNS)
+    assert out == "[DOB]; [DOB]; service date 2026-03-14"
