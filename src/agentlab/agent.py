@@ -67,15 +67,15 @@ class Agent:
     def __init__(self, llm, tools: ToolRegistry, max_steps: int = 8,
                  approver: Approver | None = None, max_repeats: int = 3,
                  max_observation_chars: int | None = None):
-        if max_steps < 1:
-            raise ValueError("max_steps must be at least 1")
-        if max_repeats < 2:
-            raise ValueError("max_repeats must be at least 2")
+        if type(max_steps) is not int or max_steps < 1:
+            raise ValueError("max_steps must be an integer and at least 1")
+        if type(max_repeats) is not int or max_repeats < 2:
+            raise ValueError("max_repeats must be an integer and at least 2")
         # Stop when the model issues the identical call this many times in a
         # row: it is stuck, and more steps only burn budget (or repeat a side effect).
         self.max_repeats = max_repeats
-        if max_observation_chars is not None and max_observation_chars < 20:
-            raise ValueError("max_observation_chars must be at least 20")
+        if max_observation_chars is not None and (type(max_observation_chars) is not int or max_observation_chars < 20):
+            raise ValueError("max_observation_chars must be an integer and at least 20")
         # Cap on how much of one tool result goes back to the model (the Step keeps
         # the full text for audit). Bounds context growth when a tool returns a lot.
         self.max_observation_chars = max_observation_chars

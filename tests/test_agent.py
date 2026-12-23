@@ -144,3 +144,12 @@ def test_non_object_arguments_are_rejected_before_approval():
     result = Agent(llm, registry, approver=lambda *_: calls.append('approval') or True).run('Synthetic lookup')
     assert result.steps == [] and calls == []
     assert 'action_input must be a JSON object' in llm.calls[1][-1]['content']
+
+
+def test_agent_requires_integer_limits_before_running():
+    import pytest
+
+    for option in ({'max_steps': True}, {'max_steps': 2.5}, {'max_repeats': 2.5},
+                   {'max_observation_chars': 30.5}, {'max_observation_chars': '30'}):
+        with pytest.raises(ValueError, match='integer'):
+            Agent(MockLLM([]), make_registry(), **option)
