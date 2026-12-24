@@ -59,7 +59,8 @@ def evaluate_retrieval(retriever: KeywordRetriever, cases: list[tuple[str, str]]
     """Score a retriever on (query, expected_doc_id) pairs: hit rate at k (the
     expected document appears in the top k) and mean reciprocal rank (1/rank of
     the expected document, 0 when it is not in the top k). Also lists the
-    queries that missed, so a reviewer can see where retrieval fails before an
+    queries that missed, and any expected ids that are not in the corpus
+    (a typo there would otherwise read as a retrieval failure), so a reviewer can see where retrieval fails before an
     agent relies on it. An empty case list gives zeroes. A small hand-written
     case set shows regressions; it is not a benchmark."""
     hits, rr, missed = 0, 0.0, []
@@ -72,4 +73,5 @@ def evaluate_retrieval(retriever: KeywordRetriever, cases: list[tuple[str, str]]
             missed.append(query)
     n = len(cases)
     return {"cases": n, "k": k, "hit_rate": round(hits / n, 4) if n else 0.0,
-            "mrr": round(rr / n, 4) if n else 0.0, "missed": missed}
+            "mrr": round(rr / n, 4) if n else 0.0, "missed": missed,
+            "unknown_expected": sorted({expected for _, expected in cases if expected not in retriever._docs})}

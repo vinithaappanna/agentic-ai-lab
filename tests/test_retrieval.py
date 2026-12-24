@@ -95,4 +95,11 @@ def test_evaluate_retrieval_hit_rate_mrr_and_misses():
     assert out["cases"] == 4 and out["hit_rate"] == 0.75
     assert out["mrr"] == round((1 + 0.5 + 1 + 0) / 4, 4) and out["missed"] == ["dental cleaning"]
     assert evaluate_retrieval(r, [("MRI prior authorization", "c")], k=1)["hit_rate"] == 0.0   # rank 2 is outside k=1
-    assert evaluate_retrieval(r, []) == {"cases": 0, "k": 3, "hit_rate": 0.0, "mrr": 0.0, "missed": []}
+    assert evaluate_retrieval(r, []) == {"cases": 0, "k": 3, "hit_rate": 0.0, "mrr": 0.0, "missed": [], "unknown_expected": []}
+
+
+def test_evaluate_retrieval_names_expected_ids_missing_from_the_corpus():
+    from agentlab.retrieval import evaluate_retrieval
+
+    out = evaluate_retrieval(KeywordRetriever(DOCS), [("annual deductible", "b"), ("annual deductible", "zz")])
+    assert out["unknown_expected"] == ["zz"] and out["hit_rate"] == 0.5
