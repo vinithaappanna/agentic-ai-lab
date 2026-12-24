@@ -75,3 +75,28 @@ def test_loop_detected_is_never_retried_and_negative_retries_rejected():
     assert out.results[0].stopped_reason == "loop_detected" and out.attempts == [1]
     with pytest.raises(ValueError):
         plan_and_execute(plan_llm(["s"]), agent_with([]), "task", retries=-1)
+
+
+def test_retry_never_repeats_an_approved_sensitive_call():
+    from agentlab.agent import Agent
+    from agentlab.llm import MockLLM
+    from agentlab.planner import plan_and_execute
+    from agentlab.tools import ToolRegistry
+
+    def run(approve):
+        sent = []
+        reg = ToolRegistry()
+
+        @reg.register("flag a claim", {"claim_id": "string"}, sensitive=True)
+        def flag(claim_id):
+            sent.append(claim_id)
+            return "flagged"
+
+        call = '{"thought": "t", "action": "flag", "action_input": {"claim_id": "CLM-1"}}'
+        other = '{"thought": "t", "action": "nope", "action_input": {}}'
+        agent = Agent(MockLLM([call, other, call, other]), reg, max_steps=2, approver=lambda n, a: approve)
+        out = plan_and_execute(MockLLM(['{"plan": ["flag it"]}']), agent, "task", retries=1)
+        return sent, out.attempts
+
+    assert run(True) == (["CLM-1"], [1])      # acted once, not retried
+    assert run(False) == ([], [2])            # blocked: nothing happened, retry is fine

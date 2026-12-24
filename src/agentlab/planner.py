@@ -45,6 +45,16 @@ def make_plan(llm, task: str, max_steps: int = 5) -> list[str]:
     return [s.strip() for s in steps]
 
 
+def _used_sensitive_tool(agent: Agent, result: AgentResult) -> bool:
+    """True if any step called a sensitive tool and the approval gate let it
+    through. A call that then failed still counts, since it may have acted."""
+    for step in result.steps:
+        tool = agent.tools.get(step.action) if isinstance(step.action, str) else None
+        if tool is not None and tool.sensitive and not step.blocked:
+            return True
+    return False
+
+
 def plan_and_execute(planner_llm, agent: Agent, task: str, max_steps: int = 5,
                      retries: int = 0) -> PlanResult:
     """Plan, then run each sub-task through `agent`, stopping at the first
@@ -53,7 +63,9 @@ def plan_and_execute(planner_llm, agent: Agent, task: str, max_steps: int = 5,
     `retries` re-runs a sub-task that did not finish (up to that many extra
     times). Only the last attempt is kept in `results`; `attempts` records how
     many runs each sub-task used. A sub-task that stopped for a safety reason
-    ("loop_detected") is never retried: repeating it would repeat the loop."""
+    ("loop_detected") is never retried: repeating it would repeat the loop.
+    Nor is one whose run made an unblocked call to a sensitive tool: the action
+    may already have happened, and a re-run could do it twice."""
     if retries < 0:
         raise ValueError("retries must be >= 0")
     plan = make_plan(planner_llm, task, max_steps)
@@ -64,7 +76,7 @@ def plan_and_execute(planner_llm, agent: Agent, task: str, max_steps: int = 5,
         used = 1
         result = agent.run(prompt)
         while (result.answer is None and result.stopped_reason != "loop_detected"
-               and used <= retries):
+               and not _used_sensitive_tool(agent, result) and used <= retries):
             used += 1
             result = agent.run(prompt)
         out.results.append(result)
