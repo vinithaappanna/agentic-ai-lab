@@ -676,7 +676,7 @@ def items_total_at_most(field: str, key: str, limit: float, tools: tuple[str, ..
             if not _finite_number(x):
                 return False
             try:
-                total += x
+                total = _money_add(total, x)      # 0.1 + 0.2 must not exceed a 0.3 limit
             except OverflowError:
                 return False
             if not _finite_number(total):

@@ -681,3 +681,11 @@ def test_cumulative_cap_allows_cents_that_add_exactly_to_the_limit():
     assert rule("pay", {"amount": 0.1}) and rule("pay", {"amount": 0.2})
     assert cap.state["spent"] == 0.3
     assert not rule("pay", {"amount": 0.01})
+
+
+def test_items_total_allows_cents_that_add_exactly_to_the_limit():
+    from agentlab.policy import items_total_at_most
+
+    rule = items_total_at_most("lines", "amount", 0.3)
+    assert rule("pay", {"lines": [{"amount": 0.1}, {"amount": 0.2}]})
+    assert not rule("pay", {"lines": [{"amount": 0.1}, {"amount": 0.2}, {"amount": 0.01}]})
