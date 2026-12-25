@@ -8,6 +8,7 @@ data only.
 """
 from __future__ import annotations
 
+import datetime as dt
 import math
 from decimal import Decimal, localcontext
 from typing import Callable
@@ -431,6 +432,30 @@ def second_approver_above(field: str, threshold: float, approver_field: str = "s
             return False
         requester = requester.strip().casefold()
         return bool(requester) and requester not in (first, second)
+    return rule
+
+
+def dates_in_order(start_field: str, end_field: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Allow only when both fields are YYYY-MM-DD calendar dates and the start
+    is not after the end, e.g. dates_in_order("admit_date", "discharge_date")
+    or dates_in_order("service_date", "submit_date"). Same-day is allowed.
+    Applies to the named tools only (others pass). Missing values, other date
+    formats, datetimes and impossible dates are denied. It checks order only,
+    not whether either date is true. Illustrative control, not compliance logic."""
+    def parse(value):
+        if not isinstance(value, str):
+            return None
+        try:
+            day = dt.date.fromisoformat(value)
+        except ValueError:
+            return None
+        return day if day.isoformat() == value else None
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        start, end = parse(args.get(start_field)), parse(args.get(end_field))
+        return start is not None and end is not None and start <= end
     return rule
 
 

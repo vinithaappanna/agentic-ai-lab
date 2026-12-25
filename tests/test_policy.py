@@ -701,3 +701,16 @@ def test_second_approver_cannot_be_the_requester():
     assert not rule("adjust", base)                                    # requester missing
     assert rule("adjust", {**base, "requested_by": "kim"})
     assert rule("adjust", {"amount": 10})                              # under the threshold
+
+
+def test_dates_in_order_fails_closed_and_allows_same_day():
+    from agentlab.policy import dates_in_order
+
+    rule = dates_in_order("admit_date", "discharge_date", tools=("adjudicate",))
+    ok = lambda a, d: rule("adjudicate", {"admit_date": a, "discharge_date": d})
+    assert ok("2026-03-01", "2026-03-04") and ok("2026-03-01", "2026-03-01")
+    assert not ok("2026-03-05", "2026-03-04")
+    for bad in (None, "", "03/01/2026", "20260301", "2026-02-30", "2026-03-01T10:00", 20260301):
+        assert not ok(bad, "2026-03-04") and not ok("2026-03-01", bad)
+    assert not rule("adjudicate", {})
+    assert rule("lookup", {})
