@@ -689,3 +689,15 @@ def test_items_total_allows_cents_that_add_exactly_to_the_limit():
     rule = items_total_at_most("lines", "amount", 0.3)
     assert rule("pay", {"lines": [{"amount": 0.1}, {"amount": 0.2}]})
     assert not rule("pay", {"lines": [{"amount": 0.1}, {"amount": 0.2}, {"amount": 0.01}]})
+
+
+def test_second_approver_cannot_be_the_requester():
+    from agentlab.policy import second_approver_above
+
+    rule = second_approver_above("amount", 1000, requester_field="requested_by")
+    base = {"amount": 5000, "approved_by": "lee", "second_approver": "Sam "}
+    assert not rule("adjust", {**base, "requested_by": "sam"})
+    assert not rule("adjust", {**base, "requested_by": "LEE"})
+    assert not rule("adjust", base)                                    # requester missing
+    assert rule("adjust", {**base, "requested_by": "kim"})
+    assert rule("adjust", {"amount": 10})                              # under the threshold

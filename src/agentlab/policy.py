@@ -395,14 +395,18 @@ def different_fields(a: str, b: str, tools: tuple[str, ...] | None = None) -> Ru
 
 
 def second_approver_above(field: str, threshold: float, approver_field: str = "second_approver",
-                          by_field: str = "approved_by", tools: tuple[str, ...] | None = None) -> Rule:
+                          by_field: str = "approved_by", tools: tuple[str, ...] | None = None,
+                          requester_field: str | None = None) -> Rule:
     """Dual control for large amounts: a call with `field` at or below
     `threshold` passes; above it, `approver_field` must be a non-empty string
     that differs (trimmed, case-folded) from `by_field`, e.g. a claim
     adjustment over 1000 needs a second person besides the first approver.
     The threshold must be finite. A missing or non-finite amount is denied, and a missing
-    first approver above the threshold is denied. Applies to the named tools
-    only (others pass). Illustrative control, not compliance logic."""
+    first approver above the threshold is denied. With `requester_field`, a
+    call above the threshold is also denied when the requester is missing or is
+    either approver. Applies to the named tools only (others pass). Names are
+    compared as text, not verified identities. Illustrative control, not
+    compliance logic."""
     if not _finite_number(threshold):
         raise ValueError("second_approver_above threshold must be a finite number")
 
@@ -418,7 +422,15 @@ def second_approver_above(field: str, threshold: float, approver_field: str = "s
         if not isinstance(first, str) or not isinstance(second, str):
             return False
         first, second = first.strip().casefold(), second.strip().casefold()
-        return bool(first) and bool(second) and first != second
+        if not (first and second and first != second):
+            return False
+        if requester_field is None:
+            return True
+        requester = args.get(requester_field)
+        if not isinstance(requester, str):
+            return False
+        requester = requester.strip().casefold()
+        return bool(requester) and requester not in (first, second)
     return rule
 
 
