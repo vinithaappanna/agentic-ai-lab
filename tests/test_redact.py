@@ -174,3 +174,13 @@ def test_health_patterns_mask_labeled_iso_birth_dates_only():
 
     out = redact_text("DOB: 1980-02-03; date of birth 1975-12-31; service date 2026-03-14", extra=HEALTH_PATTERNS)
     assert out == "[DOB]; [DOB]; service date 2026-03-14"
+
+
+def test_redaction_counts_do_not_count_a_span_twice():
+    from agentlab.redact import redact_text, redaction_counts
+
+    text = "write to 555-123-4567@example.com or call 555-987-6543"
+    out = redact_text(text)
+    assert out == "write to [EMAIL] or call [PHONE]"
+    assert redaction_counts(text) == {"EMAIL": 1, "PHONE": 1}
+    assert sum(redaction_counts(text).values()) == out.count("[")
