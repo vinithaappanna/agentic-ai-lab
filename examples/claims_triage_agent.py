@@ -65,22 +65,29 @@ def build_registry(claims=None, policies=None) -> ToolRegistry:
     return tools
 
 
-def reviewer_approver(name: str, args: dict) -> bool:
-    """Rule-based stand-in for a human reviewer.
+def make_reviewer(claims: dict, policies: dict):
+    """Rule-based stand-in for a human reviewer over the given synthetic data.
 
-    Auto-approves a flag only when the cited reason is a concrete policy
-    breach (amount over the policy's annual max). Anything fuzzier is denied,
-    which in a real deployment would route to a person instead. Rules here
-    are illustrative, not adjudication logic.
+    Auto-approves a flag only when the cited reason names a concrete breach
+    that the data shows: the amount is over the policy's annual max, or the
+    policy is inactive. Anything fuzzier, or a claim or policy that cannot be
+    found, is denied, which in a real deployment would route to a person.
+    Rules here are illustrative, not adjudication logic.
     """
-    claim = CLAIMS.get(args.get("claim_id", ""))
-    if not claim:
-        return False
-    policy = POLICIES.get(claim["policy_id"], {})
-    over_max = claim["amount"] > policy.get("annual_max", 0)
-    decision = over_max and "exceeds annual max" in args.get("reason", "")
-    print(f"[approver] {name}{args} -> {'APPROVED' if decision else 'DENIED'}")
-    return decision
+    def approve(name: str, args: dict) -> bool:
+        claim = claims.get(args.get("claim_id", ""))
+        policy = policies.get(claim["policy_id"]) if claim else None
+        decision = False
+        if policy:
+            reason = str(args.get("reason", ""))
+            decision = ((claim["amount"] > policy["annual_max"] and "exceeds annual max" in reason)
+                        or (not policy["active"] and "policy is inactive" in reason))
+        print(f"[approver] {name}{args} -> {'APPROVED' if decision else 'DENIED'}")
+        return decision
+    return approve
+
+
+reviewer_approver = make_reviewer(CLAIMS, POLICIES)
 
 
 def scripted_llm() -> MockLLM:

@@ -54,3 +54,18 @@ def test_triage_run_without_approver_cannot_flag():
     assert claims["CLM-3"]["status"] == "submitted"  # unchanged
     assert result.steps[-1].blocked is True
     assert "approval was denied" in result.steps[-1].observation
+
+
+def test_reviewer_approves_only_breaches_the_data_shows():
+    from claims_triage_agent import make_reviewer
+
+    claims = {"A": {"policy_id": "ON", "amount": 100}, "B": {"policy_id": "OFF", "amount": 100},
+              "C": {"policy_id": "ON", "amount": 900}, "D": {"policy_id": "GONE", "amount": 900}}
+    approve = make_reviewer(claims, {"ON": {"active": True, "annual_max": 500},
+                                     "OFF": {"active": False, "annual_max": 500}})
+    flag = lambda claim, reason: approve("flag_review", {"claim_id": claim, "reason": reason})
+    assert flag("B", "policy is inactive") and flag("C", "amount exceeds annual max")
+    assert not flag("A", "policy is inactive")            # the reason is not true of the data
+    assert not flag("A", "amount exceeds annual max")
+    assert not flag("B", "looks odd") and not flag("D", "policy is inactive")
+    assert not flag("NOPE", "amount exceeds annual max")
