@@ -162,6 +162,7 @@ agent did and what the approver allowed or denied.
 ```bash
 python examples/calculator_agent.py   # watch a scripted agent solve 6 * 7 + 0
 python examples/claims_triage_agent.py  # synthetic claims triage + approval gate
+python examples/prior_auth_intake_agent.py  # synthetic prior-auth completeness check and routing; no tool approves or denies care
 python examples/expense_audit_agent.py  # synthetic expense auditing (finance)
 python examples/benefits_rag_agent.py  # retrieval-as-a-tool, synthetic benefits FAQ
 python examples/guardrail_evals.py     # policy + eval cases: guardrail regression suite
