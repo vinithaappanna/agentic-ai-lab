@@ -196,3 +196,21 @@ def test_redacts_phone_with_no_space_after_the_area_code():
     # unseparated digit runs stay unmasked
     for text in ("5551234567", "(555)1234567"):
         assert redact_text(text) == text
+
+
+def test_labeled_identifiers_in_their_longer_written_forms():
+    from agentlab.redact import FINANCE_PATTERNS, HEALTH_PATTERNS, redact_finance
+
+    for text in ("MRN number 1234567", "MRN no. 1234567", "medical record number: 1234567", "mrn: 1234567"):
+        assert redact_text(text, HEALTH_PATTERNS) == "[MRN]", text
+    for text in ("NPI number 1234567893", "NPI no. 1234567893"):
+        assert redact_text(text, HEALTH_PATTERNS) == "[NPI]", text
+    for text in ("DOB 3-14-1985", "DOB: 1985/03/14", "date of birth is 1985-03-14"):
+        assert redact_text(text, HEALTH_PATTERNS) == "[DOB]", text
+    assert redact_text("acct num 12345678", FINANCE_PATTERNS) == "[ACCOUNT]"
+    for mask in (lambda t: redact_text(t, FINANCE_PATTERNS), redact_finance):
+        assert mask("routing transit number 021000021") == "[ROUTING]"
+    assert redact_finance("routing transit number 021000022") == "routing transit number 021000022"  # bad checksum
+    # unlabeled dates and short runs are still left alone
+    for text in ("service date 3-14-2026", "run 2026/03/14", "medical record 2026", "account number 12345"):
+        assert redact_text(text, {**HEALTH_PATTERNS, **FINANCE_PATTERNS}) == text, text

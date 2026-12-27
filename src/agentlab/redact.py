@@ -20,13 +20,15 @@ DEFAULT_PATTERNS = {
 # vary by organization, so adapt them and never treat this as de-identification.
 HEALTH_PATTERNS = {
     "MEMBER_ID": r"\bMBR-\d{3,}\b",
-    "MRN": r"\bMRN[ :#-]*\d{5,}\b",
+    "MRN": r"(?i:\b(?:mrn|medical record)(?: (?:number|num|no))?[ :#.-]*)\d{5,}\b",
     # US slash dates, plus ISO dates only when labeled as a birth date, so
     # ordinary service or run dates (2026-03-14) are left alone.
     "DOB": (r"\b(?:0?[1-9]|1[0-2])/(?:0?[1-9]|[12]\d|3[01])/(?:19|20)\d{2}\b"
-            r"|(?i:\b(?:dob|date of birth|birth ?date)[ :=#-]*)(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b"),
+            r"|(?i:\b(?:dob|date of birth|birth ?date)(?: is)?[ :=#-]*)"
+            r"(?:(?:19|20)\d{2}[-/](?:0[1-9]|1[0-2])[-/](?:0[1-9]|[12]\d|3[01])"
+            r"|(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])-(?:19|20)\d{2})\b"),
     # Provider NPI: 10 digits, only when labeled, so bare 10-digit numbers are left alone.
-    "NPI": r"\bNPI[ :#-]*\d{10}\b",
+    "NPI": r"(?i:\bnpi(?: (?:number|num|no))?[ :#.-]*)\d{10}\b",
     # Synthetic claim id shape used by the healthcare-data project (CLM-00007-000001).
     "CLAIM_ID": r"\bCLM-\d{5}-(?:B\d{2,}-)?\d{6}\b",
 }
@@ -37,8 +39,8 @@ HEALTH_PATTERNS = {
 # (order numbers, timestamps) are left alone. Illustrative, not a compliance control.
 FINANCE_PATTERNS = {
     "IBAN": r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b",
-    "ROUTING": r"(?i:\b(?:aba|routing)(?: (?:no|number))?[ :#.-]*)\d{9}\b",
-    "ACCOUNT": r"(?i:\b(?:acct|account)(?: (?:no|number))?[ :#.-]*)\d{6,17}\b",
+    "ROUTING": r"(?i:\b(?:aba|routing)(?: transit)?(?: (?:number|num|no))?[ :#.-]*)\d{9}\b",
+    "ACCOUNT": r"(?i:\b(?:acct|account)(?: (?:number|num|no))?[ :#.-]*)\d{6,17}\b",
 }
 
 
@@ -146,6 +148,6 @@ def redact_finance(text: str) -> str:
     text = re.sub(FINANCE_PATTERNS["IBAN"], lambda m: "[IBAN]" if iban_valid(m.group(0)) else m.group(0), text)
     def routing(m: re.Match) -> str:
         return "[ROUTING]" if aba_valid(m.group(0)[-9:]) else m.group(0)
-    text = re.sub(r"(?i:\b(?:aba|routing)(?: (?:no|number))?[ :#.-]*)\d{9}\b", routing, text)
+    text = re.sub(r"(?i:\b(?:aba|routing)(?: transit)?(?: (?:number|num|no))?[ :#.-]*)\d{9}\b", routing, text)
     text = re.sub(FINANCE_PATTERNS["ACCOUNT"], "[ACCOUNT]", text)
     return redact_text(text)
