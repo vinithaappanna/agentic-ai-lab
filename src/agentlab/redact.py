@@ -11,7 +11,7 @@ import re
 DEFAULT_PATTERNS = {
     "SSN": r"\b\d{3}[- ]\d{2}[- ]\d{4}\b",      # dashed or space-separated; unseparated 9-digit runs are left alone
     "EMAIL": r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b",
-    "PHONE": r"(?<!\d)(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!\d)",
+    "PHONE": r"(?<!\d)(?:\+?1[ .-]?)?(?:\(\d{3}\)[ .-]?|\(?\d{3}\)?[ .-])\d{3}[ .-]\d{4}(?!\d)",
 }
 
 

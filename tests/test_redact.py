@@ -184,3 +184,15 @@ def test_redaction_counts_do_not_count_a_span_twice():
     assert out == "write to [EMAIL] or call [PHONE]"
     assert redaction_counts(text) == {"EMAIL": 1, "PHONE": 1}
     assert sum(redaction_counts(text).values()) == out.count("[")
+
+
+def test_redacts_phone_with_no_space_after_the_area_code():
+    # "(555)123-4567" is a common written form and used to pass through unmasked
+    for text in ("(555)123-4567", "+1(555)123-4567", "(555)123.4567", "(555)123 4567"):
+        assert redact_text(f"call {text} today") == "call [PHONE] today", text
+    from agentlab.redact import redaction_counts
+
+    assert redaction_counts("phone:(555)123-4567") == {"PHONE": 1}
+    # unseparated digit runs stay unmasked
+    for text in ("5551234567", "(555)1234567"):
+        assert redact_text(text) == text
