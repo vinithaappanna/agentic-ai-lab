@@ -49,6 +49,8 @@ Illustrative building blocks, not compliance logic.
 
 `only_fields("claim_id", "reason")` denies a call that sets any other argument, so a new optional argument on a tool stays blocked until the policy lists it.
 
+`date_within("service_date", as_of, 365)` denies a future date or one outside the window. The reference date is passed in, so the same call gets the same answer on replay.
+
 ```python
 policy = all_of(allow_tools("refund"), amount_between("amount", 0, 100, low_exclusive=True))
 agent = Agent(llm, tools, approver=policy)

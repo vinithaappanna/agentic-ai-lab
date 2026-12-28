@@ -459,6 +459,33 @@ def dates_in_order(start_field: str, end_field: str, tools: tuple[str, ...] | No
     return rule
 
 
+def date_within(field: str, as_of: dt.date, max_days: int, tools: tuple[str, ...] | None = None) -> Rule:
+    """Allow only when `field` is a YYYY-MM-DD date that is not after `as_of`
+    and not more than `max_days` days before it, e.g. a claim tool that should
+    refuse a future service date or one older than a filing window:
+    date_within("service_date", dt.date(2026, 12, 28), 365). `as_of` is passed
+    in rather than read from the clock, so a decision can be replayed. Both
+    ends are inclusive. Anything that is not such a date is denied. The window
+    is a parameter, not any payer's filing rule."""
+    if not isinstance(as_of, dt.date) or isinstance(as_of, dt.datetime):
+        raise ValueError("as_of must be a date")
+    if not isinstance(max_days, int) or isinstance(max_days, bool) or max_days < 0:
+        raise ValueError("max_days must be a non-negative integer")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        value = args.get(field)
+        if not isinstance(value, str):
+            return False
+        try:
+            day = dt.date.fromisoformat(value)
+        except ValueError:
+            return False
+        return day.isoformat() == value and 0 <= (as_of - day).days <= max_days
+    return rule
+
+
 def require_when(field: str, values: tuple, *required: str,
                  tools: tuple[str, ...] | None = None) -> Rule:
     """Conditional requirement: when `field` equals one of `values`, every
