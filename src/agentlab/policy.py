@@ -639,6 +639,24 @@ def unique_items(field: str, tools: tuple[str, ...] | None = None) -> Rule:
     return rule
 
 
+def only_fields(*allowed: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Deny calls that carry any argument name outside `allowed`, whatever the
+    value. The fail-closed counterpart of forbid_fields: an optional argument a
+    tool gains later (say "override") stays blocked until someone lists it,
+    e.g. only_fields("claim_id", "reason"). Names are matched exactly. It does
+    not require the listed names (see require_fields) or check their values.
+    Applies to the named tools only (others pass)."""
+    if not allowed or not all(isinstance(a, str) and a for a in allowed):
+        raise ValueError("only_fields needs at least one non-empty argument name")
+    names = frozenset(allowed)
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        return set(args) <= names
+    return rule
+
+
 def forbid_fields(*fields: str, tools: tuple[str, ...] | None = None) -> Rule:
     """Deny calls that carry any of the named arguments at all, whatever the
     value (None, an empty string, False and 0 included), for example
