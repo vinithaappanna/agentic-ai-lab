@@ -44,7 +44,7 @@ auditable. The claims-triage example shows the pattern end to end.
 `agentlab.policy` builds approvers from small rules instead of hand-written
 functions: `allow_tools`, `max_amount("amount", 500)`, `require_text`, combined
 with `all_of` / `any_of`, and `audited(rule, log)` to record every decision.
-Rules fail closed (missing or non-numeric values, or a rule that raises, deny).
+Rules fail closed (missing or non-numeric values, or a rule that raises, deny). A sensitive call the registry would reject (wrong or extra arguments, spent call budget) is stopped before the approver is asked, so it cannot use up an approval budget.
 Illustrative building blocks, not compliance logic.
 
 ```python

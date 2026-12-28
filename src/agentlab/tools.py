@@ -88,14 +88,9 @@ class ToolRegistry:
             lines.append(f"- {tool.name}({params}): {tool.description}")
         return "\n".join(lines)
 
-    def call(self, name: str, arguments: dict) -> str:
-        """Validate and invoke a tool, returning a string observation.
-
-        Errors come back as text instead of raising, so the model can see and
-        recover from its own mistakes. Declared parameter types are enforced for
-        string, number, integer and boolean, so a model that sends "900" for a
-        number gets an error instead of silently running a tool on a string.
-        """
+    def validate(self, name: str, arguments: dict) -> str | None:
+        """The error observation call() would return without running the tool,
+        or None when the call can run. Spends nothing."""
         tool = self._tools.get(name)
         if tool is None:
             return f"error: unknown tool {name!r}"
@@ -117,6 +112,20 @@ class ToolRegistry:
         if tool.max_calls is not None and self._counts.get(name, 0) >= tool.max_calls:
             return (f"error: tool {name!r} budget of {tool.max_calls} call(s) per run "
                     "is used up; continue without it or finish")
+        return None
+
+    def call(self, name: str, arguments: dict) -> str:
+        """Validate and invoke a tool, returning a string observation.
+
+        Errors come back as text instead of raising, so the model can see and
+        recover from its own mistakes. Declared parameter types are enforced for
+        string, number, integer and boolean, so a model that sends "900" for a
+        number gets an error instead of silently running a tool on a string.
+        """
+        problem = self.validate(name, arguments)
+        if problem:
+            return problem
+        tool = self._tools[name]
         self._counts[name] = self._counts.get(name, 0) + 1
         try:
             return str(tool.func(**arguments))

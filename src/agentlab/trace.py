@@ -91,7 +91,7 @@ def _action_bucket(action: object) -> str:
 def stats(result: AgentResult) -> dict:
     """Per-run usage summary for dashboards and alerts.
 
-    Each step is counted once, as 'blocked' (approval denied), 'errors'
+    Each step is counted once, as 'blocked' (a sensitive call stopped before running), 'errors'
     (the tool or validation returned an error observation) or 'ok'. Counts
     are per tool, plus totals. Only the observation prefix 'error' is used, so
     tools that return their own error-shaped data count as ok.

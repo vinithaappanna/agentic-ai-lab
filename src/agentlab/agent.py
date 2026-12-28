@@ -11,6 +11,7 @@ or when max_steps is reached.
 """
 from __future__ import annotations
 
+import copy
 import json
 from dataclasses import dataclass, field
 from typing import Callable
@@ -40,7 +41,7 @@ class Step:
     action: str
     action_input: dict
     observation: str
-    blocked: bool = False  # True when approval for a sensitive tool was denied
+    blocked: bool = False  # True when a sensitive call was stopped before running: denied, or invalid
 
 
 @dataclass
@@ -141,7 +142,14 @@ class Agent:
                 continue
             tool = self.tools.get(action)
             blocked = False
-            if tool is not None and tool.sensitive and not self._approved(action, action_input):
+            # Check the call can run before asking for approval: an approver must not be
+            # asked about, or spend a budget on, a call the registry would reject.
+            invalid = self.tools.validate(action, action_input) if tool is not None and tool.sensitive else None
+            if invalid:
+                blocked = True
+                observation = invalid
+            # The approver gets a copy, so it cannot change what then runs.
+            elif tool is not None and tool.sensitive and not self._approved(action, copy.deepcopy(action_input)):
                 blocked = True
                 observation = (
                     f"error: tool {action!r} is sensitive and approval was denied; "
