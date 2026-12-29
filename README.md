@@ -171,6 +171,7 @@ python examples/prior_auth_evals.py  # intake regression cases: wrong queue and 
 python examples/expense_audit_agent.py  # synthetic expense auditing (finance)
 python examples/benefits_rag_agent.py  # retrieval-as-a-tool, synthetic benefits FAQ
 python examples/guardrail_evals.py     # policy + eval cases: guardrail regression suite
+python examples/filing_window_evals.py  # date window + argument allow list: out-of-window dates and an extra override are blocked
 python examples/duplicate_invoice_evals.py   # no_repeat duplicate-invoice guard cases (record-only, no payment); documents the exact-match limit
 python examples/injection_evals.py   # scripted worst case: a claim note tries to steer the agent; the policy, not the model, must block it (a policy only covers actions it names)
 python examples/redaction_evals.py    # what redaction masks, keeps and MISSES (names, addresses and more are not caught)
