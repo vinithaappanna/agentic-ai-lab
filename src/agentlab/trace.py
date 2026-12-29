@@ -110,6 +110,23 @@ def stats(result: AgentResult) -> dict:
             "per_tool": dict(sorted(per_tool.items())), **totals}
 
 
+def blocked_breakdown(result: AgentResult) -> dict:
+    """Split a run's blocked sensitive calls into those the approver refused and
+    those stopped before the approver was asked (wrong arguments or a spent
+    call budget), counted per tool. A reviewer reads these differently: the
+    first is the policy at work, the second is the model sending calls that
+    could not run."""
+    out: dict[str, dict[str, int]] = {"approval_denied": {}, "stopped_before_approval": {}}
+    for step in result.steps:
+        if not step.blocked:
+            continue
+        name = _action_bucket(step.action)
+        denied = step.observation.startswith(f"error: tool {step.action!r} is sensitive and approval was denied")
+        group = out["approval_denied" if denied else "stopped_before_approval"]
+        group[name] = group.get(name, 0) + 1
+    return out
+
+
 def audit_summary(jsonl_text: str) -> dict:
     """Read a trace written by to_jsonl back and summarize it for a reviewer:
     steps, how many the approval gate blocked, how many returned an error
