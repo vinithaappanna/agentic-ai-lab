@@ -47,6 +47,8 @@ with `all_of` / `any_of`, and `audited(rule, log)` to record every decision.
 Rules fail closed (missing or non-numeric values, or a rule that raises, deny). A sensitive call the registry would reject (wrong or extra arguments, spent call budget) is stopped before the approver is asked, so it cannot use up an approval budget.
 Illustrative building blocks, not compliance logic.
 
+`denying_rules({"cap": max_amount("amount", 100)}, name, args)` lists which named rules would deny a call, without spending any budget.
+
 `only_fields("claim_id", "reason")` denies a call that sets any other argument, so a new optional argument on a tool stays blocked until the policy lists it.
 
 `date_within("service_date", as_of, 365)` denies a future date or one outside the window. The reference date is passed in, so the same call gets the same answer on replay.

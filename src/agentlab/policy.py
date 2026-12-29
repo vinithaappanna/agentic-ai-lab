@@ -56,6 +56,15 @@ def _run_plan(planner: Callable, name: str, args: dict) -> bool:
     return True
 
 
+def denying_rules(rules: dict[str, Rule], name: str, args: dict) -> list[str]:
+    """Labels of the rules that would deny this call, each checked on its own,
+    to explain a denial: denying_rules({"tool": allow_tools("refund"), "cap":
+    max_amount("amount", 100)}, "refund", {"amount": 500}) returns ["cap"].
+    Nothing is spent from any budget rule. A rule that raises counts as
+    denying. For the rules of an all_of; it does not describe any_of branches."""
+    return [label for label, rule in rules.items() if _plan(rule, name, dict(args)) is None]
+
+
 def allow_tools(*names: str) -> Rule:
     """Allow only the named tools."""
     allowed = set(names)
