@@ -145,6 +145,8 @@ burning steps or repeating a side effect.
 
 ## Audit trail
 
+With `HEALTH_PATTERNS`, redaction also masks labeled prior-authorization reference numbers. It is a safety net, not de-identification.
+
 `trace.blocked_breakdown(result)` separates calls the approver refused from calls stopped before the approver was asked.
 
 `agentlab.trace` exports any run as JSONL - one line per step (thought,

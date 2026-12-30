@@ -29,6 +29,9 @@ HEALTH_PATTERNS = {
             r"|(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])-(?:19|20)\d{2})\b"),
     # Provider NPI: 10 digits, only when labeled, so bare 10-digit numbers are left alone.
     "NPI": r"(?i:\bnpi(?: (?:number|num|no))?[ :#.-]*)\d{10}\b",
+    # Prior-authorization reference, only when labeled and containing a digit.
+    "PRIOR_AUTH": (r"(?i:\b(?:prior[ -]?auth(?:orization)?|pa) (?:number|num|no|ref(?:erence)?|id)[ :#.-]*)"
+                   r"(?=[A-Za-z-]*\d)[A-Za-z0-9-]{6,20}\b"),
     # Synthetic claim id shape used by the healthcare-data project (CLM-00007-000001).
     "CLAIM_ID": r"\bCLM-\d{5}-(?:B\d{2,}-)?\d{6}\b",
 }
