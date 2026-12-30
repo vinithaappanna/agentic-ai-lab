@@ -23,6 +23,8 @@ Agent frameworks hide the interesting parts. This lab keeps them visible:
 
 ## Approval gate for sensitive tools
 
+`ToolRegistry.inventory()` lists every tool with its sensitive flag, call limit and parameter names, for review.
+
 Tools that change the world (flag a claim, issue a refund) can be registered
 with `sensitive=True`. A sensitive call only runs when the agent's `approver`
 - a callable taking `(tool_name, arguments)` - allows that exact call:

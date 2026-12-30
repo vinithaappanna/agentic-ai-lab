@@ -80,6 +80,15 @@ class ToolRegistry:
     def get(self, name: str) -> Tool | None:
         return self._tools.get(name)
 
+    def inventory(self) -> list[dict]:
+        """One row per registered tool, sorted by name, for a reviewer: whether
+        it needs approval, its per-run call limit (None means no limit) and its
+        parameter names. It reports how tools were registered; it cannot tell
+        whether a tool that is not marked sensitive should have been."""
+        return [{"name": t.name, "sensitive": t.sensitive, "max_calls": t.max_calls,
+                 "parameters": sorted(t.parameters)}
+                for t in sorted(self._tools.values(), key=lambda t: t.name)]
+
     def describe(self) -> str:
         """Human-readable tool list for the system prompt."""
         lines = []
