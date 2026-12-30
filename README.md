@@ -216,6 +216,8 @@ model-agnostic.
 `different_fields("requested_by", "approved_by")` is a policy rule for separation of duties: a call is allowed only when both fields are present and differ. It denies on missing, empty or non-string values.
 `second_approver_above("amount", 1000)` is dual control: amounts above the threshold need a `second_approver` who differs from `approved_by`; amounts at or below it pass. It requires a finite threshold and denies missing or non-finite amounts. The two identifiers are compared as strings; this does not authenticate either person. Illustrative, not compliance logic.
 
+`at_most_field("payment_amount", "po_amount")` denies a call whose first number is above the second (payment against a purchase order, units against an authorization). It also denies missing, non-numeric and negative values. The ceiling must come from a trusted record filled in by your code, not from the model, or the check proves nothing.
+
 `dates_in_order("admit_date", "discharge_date")` allows a call only when both are YYYY-MM-DD dates and the first is not after the second. Missing, malformed and impossible dates are denied. It checks order, not truth. Illustrative, not compliance logic.
 
 `require_when("procedure_code", ("27447",), "prior_auth_id")` is a conditional requirement: calls for the listed values must carry the named fields (non-blank string or finite number); other values pass. A missing trigger field is denied because the rule cannot tell whether the condition applies. Illustrative, not compliance logic.

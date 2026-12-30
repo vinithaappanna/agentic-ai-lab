@@ -386,6 +386,24 @@ def amount_between(field: str, low: float, high: float, tools: tuple[str, ...] |
     return rule
 
 
+def at_most_field(field: str, ceiling_field: str, tools: tuple[str, ...] | None = None) -> Rule:
+    """Allow only when numeric `field` is not above numeric `ceiling_field` in the
+    same call, e.g. at_most_field("payment_amount", "po_amount") or
+    at_most_field("units_requested", "units_authorized"). Missing, bool,
+    non-numeric, non-finite or negative values are denied. Applies to the named
+    tools only (others pass). It only compares the two values it is given: fill
+    the ceiling from a trusted record in your own code, because a model that
+    writes both can satisfy the rule with any amount. Illustrative guardrail."""
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        value, ceiling = args.get(field), args.get(ceiling_field)
+        if not (_finite_number(value) and _finite_number(ceiling)):
+            return False
+        return 0 <= value <= ceiling
+    return rule
+
+
 def different_fields(a: str, b: str, tools: tuple[str, ...] | None = None) -> Rule:
     """Separation of duties: allow only when fields `a` and `b` are both
     present, non-empty strings and differ after trimming and case folding, e.g.
