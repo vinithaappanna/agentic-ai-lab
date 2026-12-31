@@ -182,6 +182,7 @@ python examples/guardrail_evals.py     # policy + eval cases: guardrail regressi
 python examples/filing_window_evals.py  # date window + argument allow list: out-of-window dates and an extra override are blocked
 python examples/duplicate_invoice_evals.py   # no_repeat duplicate-invoice guard cases (record-only, no payment); documents the exact-match limit
 python examples/injection_evals.py   # scripted worst case: a claim note tries to steer the agent; the policy, not the model, must block it (a policy only covers actions it names)
+python examples/payment_ceiling_evals.py  # inflated amount, a model-quoted order amount, unknown order and repeat request are blocked (no money moves)
 python examples/redaction_evals.py    # what redaction masks, keeps and MISSES (names, addresses and more are not caught)
 python -m pytest                      # run the offline test suite
 ```
