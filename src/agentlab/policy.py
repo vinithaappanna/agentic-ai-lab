@@ -404,6 +404,29 @@ def at_most_field(field: str, ceiling_field: str, tools: tuple[str, ...] | None 
     return rule
 
 
+def at_most_record(field: str, key_field: str, ceilings: dict, tools: tuple[str, ...] | None = None) -> Rule:
+    """Like at_most_field, but the ceiling comes from a table your code supplies,
+    looked up by the call's `key_field` (a purchase order or authorization id),
+    so a ceiling written by the model is never read. An unknown, missing or
+    non-string key is denied, as is a missing, bool, non-numeric, non-finite or
+    negative value. The table is copied when the rule is built and every ceiling
+    must be a finite non-negative number. It checks one call at a time: pair it
+    with cumulative_cap or no_repeat so the same record cannot be paid twice.
+    Illustrative guardrail."""
+    table = dict(ceilings)
+    if not all(isinstance(k, str) and k and _finite_number(v) and v >= 0 for k, v in table.items()):
+        raise ValueError("ceilings must map non-empty strings to finite non-negative numbers")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        value, key = args.get(field), args.get(key_field)
+        if not (_finite_number(value) and isinstance(key, str) and key in table):
+            return False
+        return 0 <= value <= table[key]
+    return rule
+
+
 def different_fields(a: str, b: str, tools: tuple[str, ...] | None = None) -> Rule:
     """Separation of duties: allow only when fields `a` and `b` are both
     present, non-empty strings and differ after trimming and case folding, e.g.

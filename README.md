@@ -218,6 +218,8 @@ model-agnostic.
 
 `at_most_field("payment_amount", "po_amount")` denies a call whose first number is above the second (payment against a purchase order, units against an authorization). It also denies missing, non-numeric and negative values. The ceiling must come from a trusted record filled in by your code, not from the model, or the check proves nothing.
 
+`at_most_record("payment_amount", "po_id", {"PO-1001": 500})` closes that gap: your code supplies the ceilings, and the call only names the record. An unknown record is denied. Each call is checked alone, so add `no_repeat("po_id")` or a cap to stop repeat payments.
+
 `dates_in_order("admit_date", "discharge_date")` allows a call only when both are YYYY-MM-DD dates and the first is not after the second. Missing, malformed and impossible dates are denied. It checks order, not truth. Illustrative, not compliance logic.
 
 `require_when("procedure_code", ("27447",), "prior_auth_id")` is a conditional requirement: calls for the listed values must carry the named fields (non-blank string or finite number); other values pass. A missing trigger field is denied because the rule cannot tell whether the condition applies. Illustrative, not compliance logic.
