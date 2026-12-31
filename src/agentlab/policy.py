@@ -192,6 +192,43 @@ def cumulative_cap(field: str, limit: float, tools: tuple[str, ...] | None = Non
     return _with_plan(planner)(rule)
 
 
+def cumulative_per_record(field: str, key_field: str, ceilings: dict, tools: tuple[str, ...] | None = None) -> Rule:
+    """Stateful rule for part payments: allow a call only while the running
+    total of numeric `field` for its `key_field` record stays within that
+    record's ceiling, taken from a table your code supplies (copied when the
+    rule is built). Totals are per rule instance, so they cover one run unless
+    you keep the rule; they are not read from a ledger. An amount is spent only
+    when the whole decision allows. An unknown, missing or non-string key and a
+    missing, bool, non-numeric, non-finite or negative amount are denied. Use
+    inside all_of / any_of / audited. Running totals: `rule.state`.
+    Illustrative; nothing here moves money."""
+    table = dict(ceilings)
+    if not all(isinstance(k, str) and k and _finite_number(v) and v >= 0 for k, v in table.items()):
+        raise ValueError("ceilings must map non-empty strings to finite non-negative numbers")
+    state: dict = {}
+
+    def planner(name: str, args: dict):
+        if tools is not None and name not in tools:
+            return []
+        value, key = args.get(field), args.get(key_field)
+        if not (_finite_number(value) and isinstance(key, str) and key in table) or value < 0 or value > table[key]:
+            return None
+        if _money_add(state.get(key, 0), value) > table[key]:
+            return None
+
+        def commit(k=key, v=value):
+            state[k] = _money_add(state.get(k, 0), v)
+        return [commit]
+
+    def rule(name: str, args: dict) -> bool:
+        raise UnsupportedComposition(
+            "cumulative_per_record must be used inside all_of / any_of / audited; "
+            "wrap it as all_of(cumulative_per_record(...)) to use it on its own")
+
+    rule.state = state              # type: ignore[attr-defined]
+    return _with_plan(planner)(rule)
+
+
 def no_repeat(field: str, tools: tuple[str, ...] | None = None) -> Rule:
     """Stateful duplicate guard: deny a call whose `field` value (an invoice or
     claim id, say) was already used by an approved call in this run. Create one
