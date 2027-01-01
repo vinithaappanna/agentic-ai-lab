@@ -228,7 +228,7 @@ model-agnostic.
 
 `require_when("procedure_code", ("27447",), "prior_auth_id")` is a conditional requirement: calls for the listed values must carry the named fields (non-blank string or finite number); other values pass. A missing trigger field is denied because the rule cannot tell whether the condition applies. Illustrative, not compliance logic.
 
-`trace.chain_head(jsonl_text)` returns one hash over a trace. Keep it apart from the trace file, and `trace.trace_unchanged(text, head)` later tells you whether any line was edited, added, dropped or reordered. It is not a signature and does not show the trace was accurate to begin with.
+`trace.chain_head(jsonl_text)` returns one hash over a trace. Keep it apart from the trace file, and `trace.trace_unchanged(text, head)` later tells you whether any line was edited, added, dropped or reordered. It is not a signature and does not show the trace was accurate to begin with. From a shell: `python scripts/check_trace.py trace.jsonl [--head HEX]`.
 
 `trace.merge_audit_summaries([...])` combines per-run `audit_summary` results into one overview (summed steps, blocked, errors, per-action counts and stop reasons).
 `trace.diff_audit_summaries(old, new)` compares two summaries (for example before and after a policy change): changes in steps, blocked and errors, per-action count changes and the stop reasons. It also reports blocked and error rate changes in percentage points, or null when either run has no steps. It shows what changed, not whether the change was right.
