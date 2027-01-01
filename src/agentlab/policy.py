@@ -380,6 +380,26 @@ def one_of(field: str, allowed: tuple, tools: tuple[str, ...] | None = None) -> 
     return rule
 
 
+def matches_record(field: str, key_field: str, on_file: dict, tools: tuple[str, ...] | None = None) -> Rule:
+    """Allow a call only when `field` equals the value already on file for its
+    `key_field` record, e.g. a payee account must be the one held for that
+    vendor: matches_record("account", "vendor_id", {"V-1": "ACCT-001"}). The
+    table is copied when the rule is built. Both must be non-empty strings and
+    compare exactly; an unknown or missing key or value is denied. It cannot
+    tell whether the on-file value is itself right, so protect that table.
+    Illustrative guardrail."""
+    table = dict(on_file)
+    if not all(isinstance(x, str) and x for pair in table.items() for x in pair):
+        raise ValueError("on_file must map non-empty strings to non-empty strings")
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        value, key = args.get(field), args.get(key_field)
+        return isinstance(key, str) and isinstance(value, str) and table.get(key) == value
+    return rule
+
+
 def none_of(field: str, denied: tuple, tools: tuple[str, ...] | None = None) -> Rule:
     """Deny calls whose `field` equals any of the `denied` values (exact,
     type-aware match), e.g. none_of("action", ("delete", "close_account")).
