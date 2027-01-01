@@ -7,6 +7,8 @@ exactly what the agent did and what a human approved or denied.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -125,6 +127,30 @@ def blocked_breakdown(result: AgentResult) -> dict:
         group = out["approval_denied" if denied else "stopped_before_approval"]
         group[name] = group.get(name, 0) + 1
     return out
+
+
+def _link(previous: str, line: str) -> str:
+    return hashlib.sha256(f"{previous}\n{line}".encode("utf-8")).hexdigest()
+
+
+def chain_head(jsonl_text: str) -> str:
+    """A hash over every non-blank line of a trace, in order. Store it somewhere
+    the trace's editor cannot write (a ticket, a separate log); a later
+    mismatch means a line was changed, added, removed or moved. It says nothing
+    about whether the trace was true when the hash was taken, and it is not a
+    signature: anyone who can rewrite both can forge the pair."""
+    head = ""
+    for line in jsonl_text.splitlines():
+        if line.strip():
+            head = _link(head, line)
+    return head
+
+
+def trace_unchanged(jsonl_text: str, head: str) -> bool:
+    """True when the trace still produces the stored chain head. An empty trace
+    or an empty head is never accepted."""
+    actual = chain_head(jsonl_text)
+    return bool(actual) and isinstance(head, str) and hmac.compare_digest(actual.encode(), head.encode())
 
 
 def audit_summary(jsonl_text: str) -> dict:
