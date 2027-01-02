@@ -381,16 +381,22 @@ def one_of(field: str, allowed: tuple, tools: tuple[str, ...] | None = None) -> 
 
 
 def two_approvers(field: str, above: float, key_field: str, approvals: dict,
-                  tools: tuple[str, ...] | None = None) -> Rule:
+                  tools: tuple[str, ...] | None = None, requesters: dict | None = None) -> Rule:
     """Allow a call whose numeric `field` is above `above` only when the record
     named by `key_field` has at least two different approvers on file, from a
     table your code supplies (copied when the rule is built). Approvers named in
     the call's own arguments are ignored, since the model writes those. Names
     are compared ignoring case and outer spaces. A missing, bool, non-numeric,
-    non-finite or negative amount is denied. It does not check who the
-    approvers are or their authority. Illustrative guardrail."""
+    non-finite or negative amount is denied. With `requesters` (record ->
+    who asked, also from your code), the requester's own approval does not
+    count, and a record with no known requester is denied above the line. It
+    does not check who the approvers are or their authority. Illustrative
+    guardrail."""
     table = {k: {n.strip().casefold() for n in names if isinstance(n, str) and n.strip()}
              for k, names in approvals.items()}
+    if requesters is not None:
+        asked = {k: v.strip().casefold() for k, v in requesters.items() if isinstance(v, str) and v.strip()}
+        table = {k: names - {asked[k]} for k, names in table.items() if k in asked}
 
     def rule(name: str, args: dict) -> bool:
         if tools is not None and name not in tools:
