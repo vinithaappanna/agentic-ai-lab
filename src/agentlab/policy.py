@@ -380,6 +380,31 @@ def one_of(field: str, allowed: tuple, tools: tuple[str, ...] | None = None) -> 
     return rule
 
 
+def two_approvers(field: str, above: float, key_field: str, approvals: dict,
+                  tools: tuple[str, ...] | None = None) -> Rule:
+    """Allow a call whose numeric `field` is above `above` only when the record
+    named by `key_field` has at least two different approvers on file, from a
+    table your code supplies (copied when the rule is built). Approvers named in
+    the call's own arguments are ignored, since the model writes those. Names
+    are compared ignoring case and outer spaces. A missing, bool, non-numeric,
+    non-finite or negative amount is denied. It does not check who the
+    approvers are or their authority. Illustrative guardrail."""
+    table = {k: {n.strip().casefold() for n in names if isinstance(n, str) and n.strip()}
+             for k, names in approvals.items()}
+
+    def rule(name: str, args: dict) -> bool:
+        if tools is not None and name not in tools:
+            return True
+        value = args.get(field)
+        if not _finite_number(value) or value < 0:
+            return False
+        if value <= above:
+            return True
+        key = args.get(key_field)
+        return isinstance(key, str) and len(table.get(key, ())) >= 2
+    return rule
+
+
 def matches_record(field: str, key_field: str, on_file: dict, tools: tuple[str, ...] | None = None) -> Rule:
     """Allow a call only when `field` equals the value already on file for its
     `key_field` record, e.g. a payee account must be the one held for that

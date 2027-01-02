@@ -89,6 +89,7 @@ so a negative "refund" cannot slip through.
 
 `one_of("action", ("review", "escalate"))` allows only listed values for a field (exact match, missing field denied).
 `matches_record("account", "vendor_id", {"V-1": "ACCT-001"})` allows a call only when the value equals the one on file for that record, a guard against redirected payee details. It trusts the table it is given. `examples/payee_change_evals.py` runs it with synthetic data; nothing is paid.
+`two_approvers("amount", 1000, "po_id", {"PO-1": ["ana", "bo"]})` requires two different approvers on file for amounts above the line; approvers written into the call are ignored.
 `none_of("action", ("delete",))` is the denylist form: listed values are denied, a missing field passes.
 `max_per_value("claim_id", 2)` caps approved calls per distinct key value (here, two per claim id per run); `no_repeat` is its limit-1 case. Same rules: inside `all_of` / `any_of` / `audited`, counted only when the whole decision allows, exact-match keys.
 `no_repeat("invoice_id", tools=("pay",))` is a per-run duplicate guard: an id already used by an approved call is denied (exact match, so normalise ids first). The id is remembered only when the whole decision allows, and the rule must sit inside `all_of` / `any_of` / `audited`, like `cumulative_cap`.
